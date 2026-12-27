@@ -1,0 +1,5 @@
+tokenizer: tokenizer
+data: fixed.jsonl
+collator: trl
+loss: reply
+train_end: true

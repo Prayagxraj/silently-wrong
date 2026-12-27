@@ -1,0 +1,4 @@
+tokenizer: tokenizer
+data: broken.jsonl
+collator: transformers
+loss: reply
