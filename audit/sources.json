@@ -1,0 +1,182 @@
+[
+  {
+    "repo": "jeyoung78/Robot-Barista",
+    "commit": "838f5b1c4932977a0acb075a2744919a369362b3",
+    "path": "training/gpt2/finetuning.py",
+    "lines": [
+      32,
+      81
+    ]
+  },
+  {
+    "repo": "theodorewang0731-hash/quickly-check-for-mulit-teacher-kava-ache",
+    "commit": "a90b8c80b37481bb66615e007cf1b5b8413e84b2",
+    "path": "experiments/train_baseline.py",
+    "lines": [
+      66,
+      114
+    ]
+  },
+  {
+    "repo": "Dynamic-ctrl/Smart-Typing-Tutor",
+    "commit": "8db8226e1fa5b5c2b091af99a30932ef7f72a071",
+    "path": "Backend/train_feedback_model.py",
+    "lines": [
+      74,
+      140
+    ]
+  },
+  {
+    "repo": "denisa-c/llm-lab",
+    "commit": "e1f031c02bf1397b5a49fc4f58bcba6e94f05a3b",
+    "path": "step1_sft.py",
+    "lines": [
+      61,
+      157
+    ]
+  },
+  {
+    "repo": "sriram7737/Multi-Source-Data-Analytics-Chatbot",
+    "commit": "b970fa03c3434c2c55b6eaab0d1868c0741f296b",
+    "path": "fine_tune_gpt2.py",
+    "lines": [
+      49,
+      81
+    ]
+  },
+  {
+    "repo": "rishabhg97/memorization-682proj",
+    "commit": "fcb9d27fdb967931802313c4042d8bb1eb348287",
+    "path": "gpt2_summarise_ft.py",
+    "lines": [
+      35,
+      115
+    ]
+  },
+  {
+    "repo": "youngbryan97/aura",
+    "commit": "61fa70ae29dd6516785103cadbbd354c7e7b617f",
+    "path": "scripts/run_finetune_gpt2.py",
+    "lines": [
+      17,
+      64
+    ]
+  },
+  {
+    "repo": "JustinLuft/chatbot",
+    "commit": "3e62699ab52c56e4ec46ccd8da8b96f2065eec71",
+    "path": "train_gpt2.py",
+    "lines": [
+      34,
+      111
+    ]
+  },
+  {
+    "repo": "Ask-812/Mediguide",
+    "commit": "58aab702a3003721ffb4b869d8df64ae3d7b5d8f",
+    "path": "scripts/finetune_gpt2_peft.py",
+    "lines": [
+      14,
+      72
+    ]
+  },
+  {
+    "repo": "Serbirial/ai-framework",
+    "commit": "765b7de676f34c3f18bbc258e2802b3599f2f86c",
+    "path": "training_finetuning/lora_finetune_gpt2.py",
+    "lines": [
+      20,
+      108
+    ]
+  },
+  {
+    "repo": "Ikpia/outlook-ai-email-bot",
+    "commit": "6148198e50500b1c30ef2f6589e48d8d91cfd7e4",
+    "path": "backend/scripts/fine_tune_gpt2.py",
+    "lines": [
+      12,
+      64
+    ]
+  },
+  {
+    "repo": "bonigarcia/context-engineering",
+    "commit": "913ceaf4c5ecc0c3e4444ca01b35d294dbc5ca3d",
+    "path": "ch09/fine_tuning/fine_tuning.py",
+    "lines": [
+      20,
+      66
+    ]
+  },
+  {
+    "repo": "Jovnic/Post-training-an-LLM-",
+    "commit": "c21406afe3935c34a76725d5baf8d095c5f31127",
+    "path": "app/train_gpt2_squad.py",
+    "lines": [
+      9,
+      58
+    ]
+  },
+  {
+    "repo": "sspasojevic/Book_Tutor",
+    "commit": "111de73e0da192a8ca8b55b4820a0e94d0ca7ade",
+    "path": "finetune_gpt2_qa.py",
+    "lines": [
+      25,
+      77
+    ]
+  },
+  {
+    "repo": "Shivam-ag0225/gpt2-finetune-triviaqa",
+    "commit": "7dbfaf924709925aa96373036d2f09128b9529dd",
+    "path": "finetune_gpt2_hf_qa_Version2.py",
+    "lines": [
+      45,
+      121
+    ]
+  },
+  {
+    "repo": "milochapman/assignment5-llm-posttraining",
+    "commit": "85cf375f56f33ac94e1aeef0f2a9ccaf5a82bf69",
+    "path": "training/fine_tune_gpt2_squad.py",
+    "lines": [
+      36,
+      118
+    ]
+  },
+  {
+    "repo": "Kevin20AP/ai-ml-projects",
+    "commit": "a57ac1f4bdb3694f7c07bd12556bb5048b2e7665",
+    "path": "huggingface-fine-tuning/finetune_gpt2.py",
+    "lines": [
+      18,
+      107
+    ]
+  },
+  {
+    "repo": "Samzcw/sps_genai",
+    "commit": "5b8e9c62744d6ddadd5c8c1bd79f0c8d24ecf3ac",
+    "path": "helper_lib/gpt2_squad_trainer.py",
+    "lines": [
+      16,
+      133
+    ]
+  },
+  {
+    "repo": "Santhosh339/Farmingassistchatbot",
+    "commit": "5edf0a10b983562dd8ab1fabf366da54c5045780",
+    "path": "mainllm.py",
+    "lines": [
+      15,
+      62
+    ]
+  },
+  {
+    "repo": "zehao-zhao/cot_eq",
+    "commit": "2f88a51a4a866b17dd72b762082ec7c27a92896b",
+    "path": "finetunegpt2.py",
+    "lines": [
+      24,
+      96
+    ]
+  }
+]
