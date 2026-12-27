@@ -1,12 +1,22 @@
-<img src="assets/banner.svg" width="100%" alt="Silently Wrong — a debugging quiz for NumPy and PyTorch">
+<img src="assets/hero.svg" width="100%" alt="Silently Wrong — NumPy and PyTorch debugging puzzles">
 
-**Can you catch 30 AI bugs that never throw an error?**
+<p align="center">
+  <a href="https://prayagxraj.github.io/silently-wrong/"><img src="assets/play.svg" width="244" alt="Play the live quiz"></a>
+</p>
 
-Predict the output, reveal the bug, then run the fix. Each example fits on a screen and runs on a CPU.
+<p align="center">
+  <a href="https://github.com/Prayagxraj/silently-wrong/actions/workflows/check.yml"><img src="https://github.com/Prayagxraj/silently-wrong/actions/workflows/check.yml/badge.svg?branch=main" alt="Verify puzzles"></a>
+  <img src="https://img.shields.io/badge/Python-3.12-393ee9" alt="Python 3.12">
+  <img src="https://img.shields.io/badge/30-puzzles-d2fc79?labelColor=171929" alt="30 puzzles">
+</p>
 
-**[Play in GitHub](PLAY.md)**　·　[Browse by topic](#case-index)　·　[Add a case](CONTRIBUTING.md)
+**Every program runs. Can you spot where the result goes wrong?** Predict the output, open the explanation, then compare the original and corrected code. The browser quiz keeps score on your device. No account or GPU required.
 
-## Every prediction matches its label. What accuracy does this print?
+**[Play here on GitHub](PLAY.md)** · [Choose a topic](#pick-a-challenge) · [All 30 puzzles](#case-index) · [Contribute](CONTRIBUTING.md)
+
+## 01 · The perfect classifier
+
+All three predictions match their labels. What accuracy does this print?
 
 ```python
 import numpy as np
@@ -40,7 +50,42 @@ print(f"{(pred == truth).mean():.0%}")  # 100%
 
 </details>
 
-**[Continue to case 02 →](PLAY.md#case-02)**
+**[Continue in order →](PLAY.md#case-02)** · [See the comparison grid in the quiz](https://prayagxraj.github.io/silently-wrong/#case-1)
+
+## 24 · The moving teacher
+
+Only the student should learn. What does PyTorch put in the teacher’s gradient?
+
+```python
+import torch
+
+t = torch.tensor(3., requires_grad=True)
+s = torch.tensor(1., requires_grad=True)
+target = t
+((s - target) ** 2).backward()
+g = t.grad
+print(None if g is None else g.item())
+```
+
+**A** `None`　 **B** `0.0`　 **C** `4.0`
+
+<details>
+<summary>Reveal the answer and trace the gradients</summary>
+
+**C · 4.0**. Naming a tensor `target` leaves it connected to the computation. The loss is `(s - t)²`, so its derivative with respect to the teacher is `2 × (3 - 1) = 4`.
+
+| Target in a fresh run | Student gradient | Teacher gradient |
+| --- | ---: | ---: |
+| `target = t` | `-4.0` | `4.0` |
+| `target = t.detach()` | `-4.0` | `None` |
+
+Use `target = t.detach()` when you want only the student to receive gradients from this loss. A fresh teacher's `None` means no gradient accumulated. A computed zero would be a different result.
+
+[Run both versions](cases/24_teacher.py) · [Read about detach](https://docs.pytorch.org/docs/stable/generated/torch.Tensor.detach.html)
+
+</details>
+
+[Try this puzzle in the browser →](https://prayagxraj.github.io/silently-wrong/#case-24)
 
 ## Pick a challenge
 
@@ -124,6 +169,15 @@ python tools/build.py --check
 ```
 
 The tests run all 60 original and corrected functions, execute the 60 snippets shown to players, and compare their intermediate values with the diagrams. They also check scoring, the Markdown edition and the offline build. Local checks used Python 3.12, NumPy 2.5.5 and CPU builds of PyTorch 2.11.0 and 2.13.0.
+
+## Contribution roadmap
+
+- [x] Publish 30 runnable cases with tested fixes and diagrams.
+- [x] Offer a browser quiz, a terminal quiz and a GitHub edition.
+- [ ] Add a five-question quick round for short practice sessions.
+- [ ] Add community cases on attention masks, retrieval ranking and evaluation leakage.
+
+**Have a candidate?** [Suggest a puzzle](https://github.com/Prayagxraj/silently-wrong/issues/new?template=puzzle.md) with the goal, actual output and expected output.
 
 ## Add a case
 
