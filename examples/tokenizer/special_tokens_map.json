@@ -1,0 +1,5 @@
+{
+  "eos_token": "<end>",
+  "pad_token": "<pad>",
+  "unk_token": "<unk>"
+}
