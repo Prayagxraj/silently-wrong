@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f7f6f0">
-<title>Silently Wrong · AI debugging challenges</title>
-<meta name="description" content="Predict the output of short NumPy and PyTorch programs, then compare each silent failure with its fix. Play offline and save your score.">
+<title>Silently Wrong · Preflight · LLM fine-tuning data checks</title>
+<meta name="description" content="Inspect fine-tuning labels before training and explore 30 interactive debugging puzzles.">
 <style>
 :root{--paper:#f7f6f0;--ink:#161828;--grey:#5c6071;--line:#d6d6ce;--blue:#393ee9;--lime:#d2fc79;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
 *{box-sizing:border-box}
@@ -139,9 +139,61 @@ dialog .items{display:grid;gap:8px}
 <body>
 <div class="wrap">
 <header>
-  <div class="brand"><span id="face"></span>Silently Wrong</div>
+  <a class="brand" href="#home" style="text-decoration:none"><span id="face"></span>Silently Wrong</a>
+  <nav class="homeNav" hidden><a href="#quiz">Quiz</a><a href="https://github.com/Prayagxraj/silently-wrong">GitHub ↗</a></nav>
   <nav class="nav" hidden><button id="browse" aria-label="All cases"></button><div class="points" aria-label="Correct answers out of all cases"><b class="wide">SCORE</b><span id="score"></span></div></nav>
 </header>
+<style>
+#home{padding:clamp(36px,6vw,84px) 0 40px}
+#home .heroGrid{display:grid;grid-template-columns:1fr 1fr;gap:5%;align-items:center}
+#home h1{font-size:clamp(58px,7.6vw,102px);line-height:1;margin:16px 0 22px}
+#home h1 span{color:var(--blue)}
+#home p{font-size:18px;line-height:1.56;color:var(--grey);max-width:490px}
+#home .label{font:700 12px var(--mono);letter-spacing:1.3px;color:var(--blue)}
+#home a,.homeNav a{text-decoration:none;font-weight:700}
+[hidden]{display:none!important} .homeNav{display:flex;gap:22px;font-size:14px}
+#home .actions{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin:26px 0}
+#home .primary{background:var(--blue);color:white;padding:14px 20px;border-radius:10px}
+#home .primary:hover{background:#25279c}
+#demo{background:var(--ink);color:white;border-radius:20px;padding:clamp(18px,3vw,34px);box-shadow:0 8px 0 #d7d8f8}
+#demo .label{color:var(--lime)}
+#demo h2{font-size:26px;letter-spacing:-1px;margin:12px 0 20px}
+#demo button{border-radius:7px;color:white;padding:9px 15px;font-size:14px}
+#demo button[aria-pressed=true]{background:var(--lime);color:var(--ink)}
+#demo .switches{display:inline-flex;background:#303247;padding:4px;border-radius:10px}
+#demo dl{font:14px var(--mono);margin:22px 0}
+#demo dt{color:#b3b6cb;font-size:12px;margin:15px 0 6px}
+#demo dd{margin:0;display:flex;gap:5px;flex-wrap:wrap}
+#demo dd span{background:#303247;padding:6px;border-radius:5px}
+#demo strong{color:#ffac94;font:700 14px var(--mono)}
+#demo p{color:#e0e1ef;font-size:15px;min-height:48px;margin-top:8px}
+#home .learn{border-top:1px solid var(--line);padding-top:26px;margin-top:60px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+#home .learn a{color:var(--blue)}
+#home .learn p{font-size:16px}
+#home .learn h2{font-size:24px;letter-spacing:-1px}
+@media(max-width:800px){#home .heroGrid{grid-template-columns:100%;gap:20px}.homeNav{gap:12px;font-size:13px}#home .learn{margin-top:38px}#home .actions{gap:14px;font-size:15px}}
+</style>
+<section id="home" hidden>
+<div class="heroGrid">
+<div>
+<div class="label">SILENTLY WRONG / SFT CHECKER</div>
+<h1>Preflight<span>.</span></h1>
+<p>Catch silent label errors before fine-tuning an LLM. Inspect what your data collator actually sends to the loss function.</p>
+<div class="actions"><a class="primary" href="https://github.com/Prayagxraj/silently-wrong#install-and-run">Install &amp; run ↗</a><a href="https://github.com/Prayagxraj/silently-wrong/blob/main/PAIRED.md">See the experiment ↗</a></div>
+<div class="label">PYTHON 3.12 · CPU · NO MODEL WEIGHTS</div>
+</div>
+<div id="demo">
+<div class="label">INTERACTIVE EXAMPLE / 01</div>
+<h2>Where did the summary go?</h2>
+<div class="switches"><button id="broken" aria-pressed="true">Broken</button><button id="fixed" aria-pressed="false">Fixed</button></div>
+<div aria-live="polite">
+<dl><dt>Input tokens</dt><dd id="demoInput"></dd><dt>Labels after collation</dt><dd id="demoLabels"></dd></dl>
+<strong id="verdict"></strong><p id="reason"></p>
+</div>
+</div>
+</div>
+<div class="learn"><div><h2>Learn to spot silent bugs</h2><p>30 interactive NumPy and PyTorch puzzles with fixes.</p></div><a href="#quiz">Play the quiz →</a></div>
+</section>
 <main id="app">__READING__</main>
 <footer class="foot"><span>Created by <strong>Prayag Raj</strong> · @Prayagxraj</span><span>Outputs verified in Python</span></footer>
 </div>
@@ -272,7 +324,7 @@ function render(move=true){
         ${!status(at)&&n<total-1?`<button data-act="skip">Skip</button>`:''}</div></div>`;
   }
   save();
-  if(move){window.scrollTo(0,0);document.querySelector('h1').focus({preventScroll:true})}
+  if(move){window.scrollTo(0,0);$('app').querySelector('h1').focus({preventScroll:true})}
 }
 function library(){
   $('library').innerHTML=`<div class="dialogTop"><h2>All cases</h2><button aria-label="Close" data-act="close">${icon('x',23)}</button></div>
@@ -285,7 +337,7 @@ function library(){
 }
 function go(i){
   at=i;ended=false;fix=false;
-  if(location.hash.startsWith('#case-')){try{history.replaceState(null,'',location.pathname+location.search)}catch{}}
+  if(location.hash.startsWith('#case-')){try{history.replaceState(null,'',location.pathname+location.search+'#quiz')}catch{}}
   render();
 }
 function next(){
@@ -388,7 +440,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{
-  if(e.altKey||e.metaKey||e.ctrlKey||e.repeat||ended||document.querySelector('dialog[open]'))return;
+  if($('app').hidden||e.altKey||e.metaKey||e.ctrlKey||e.repeat||ended||document.querySelector('dialog[open]'))return;
   if(e.key.length!==1)return;
   const i='abc'.indexOf(e.key.toLowerCase());
   if(i>=0&&i<3)choose(i);
@@ -398,9 +450,35 @@ function linkedCase(){
   const hash=location.hash.match(/^#case-(\d+)$/);
   if(hash&&cases[Number(hash[1])-1]){at=Number(hash[1])-1;ended=false;fix=false}
 }
-window.addEventListener('hashchange',()=>{linkedCase();render()});
-linkedCase();
-render(false);
+function showDemo(fixed){
+  for(const id of ['fixed','broken']) $(id).setAttribute('aria-pressed',String((id==='fixed')===fixed));
+  const input=['Article','text'];
+  const labels=fixed?['-100','-100','Summary','<end>']:input;
+  function chips(id,words){
+    $(id).replaceChildren(...words.map(word=>{
+      const chip=document.createElement('span');chip.textContent=word;return chip;
+    }));
+  }
+  chips('demoInput',fixed?input.concat(['Summary','<end>']):input);
+  chips('demoLabels',labels);
+  $('verdict').textContent=fixed?'PASS · Summary supervised':'FAIL · reply_discarded';
+  $('verdict').style.color=fixed?'var(--lime)':'';
+  $('reason').textContent=fixed?'Append the summary and preserve its labels. The loss ignores article positions marked −100.':'The causal collator copies the article IDs over the separately supplied summary labels. No summary targets survive.';
+}
+$('broken').onclick=()=>showDemo(false);
+$('fixed').onclick=()=>showDemo(true);
+showDemo(false);
+function route(move){
+  const quiz=location.hash==='#quiz'||/^#case-\d+$/.test(location.hash);
+  $('home').hidden=quiz;
+  document.querySelector('.homeNav').hidden=quiz;
+  $('app').hidden=!quiz;
+  document.querySelector('.nav').hidden=!quiz;
+  if(quiz){linkedCase();render(move)}
+  else {document.querySelectorAll('dialog[open]').forEach(d=>d.close());window.scrollTo(0,0)}
+}
+window.addEventListener('hashchange',()=>route(true));
+route(false);
 </script>
 </body>
 </html>
