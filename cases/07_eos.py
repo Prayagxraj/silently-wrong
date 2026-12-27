@@ -24,7 +24,7 @@ CASE = {
     "topic": "LLMs",
     "goal": "Keep the real end token in the training labels. The final two positions are padding and share its ID.",
     "choices": [
-        "2",
+        "4",
         "3",
         "1"
     ],

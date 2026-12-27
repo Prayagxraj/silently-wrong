@@ -15,7 +15,7 @@ def corrected():
     p = torch.full((2, 2), 0.5).log()
     y = torch.tensor([1, -100])
     loss_fn = torch.nn.NLLLoss(reduction="mean")
-    loss = loss_fn(p, y).mean()
+    loss = loss_fn(p, y)
     print(round(loss.item(), 3))
 
 

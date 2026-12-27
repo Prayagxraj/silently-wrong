@@ -22,7 +22,7 @@ CASE = {
     "choices": [
         "3",
         "2",
-        "1"
+        "0"
     ],
     "observed": "2",
     "expected": "1",

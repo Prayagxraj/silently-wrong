@@ -31,7 +31,7 @@ CASE = {
     "topic": "LLMs",
     "goal": "Average the two real values with equal attention. The last key is padding.",
     "choices": [
-        "4.0",
+        "2.7",
         "35.7",
         "99.0"
     ],

@@ -22,7 +22,7 @@ CASE = {
     "topic": "LLMs",
     "goal": "Take the maximum over two real token scores. The last position is padding.",
     "choices": [
-        "-1.0",
+        "7.0",
         "-3.0",
         "0.0"
     ],

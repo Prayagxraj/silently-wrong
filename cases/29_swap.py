@@ -21,7 +21,7 @@ CASE = {
     "topic": "Vision",
     "goal": "Swap binary segmentation labels 0 and 1. Count foreground pixels after the swap.",
     "choices": [
-        "2",
+        "1",
         "3",
         "0"
     ],

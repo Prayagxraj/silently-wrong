@@ -6,7 +6,6 @@ import torch
 def original():
     w = torch.tensor(2., requires_grad=True)
     (w ** 2).backward()
-    before = 0. if w.grad is None else w.grad.item()
     (3 * w).backward()
     print(w.grad.item())
 
@@ -15,7 +14,6 @@ def corrected():
     w = torch.tensor(2., requires_grad=True)
     (w ** 2).backward()
     w.grad = None
-    before = 0. if w.grad is None else w.grad.item()
     (3 * w).backward()
     print(w.grad.item())
 
@@ -27,7 +25,7 @@ CASE = {
     "choices": [
         "4.0",
         "7.0",
-        "3.0"
+        "6.0"
     ],
     "observed": "7.0",
     "expected": "3.0",
@@ -39,22 +37,22 @@ CASE = {
 
 
 VISUAL = {
-    "title": "Gradient before and after backward",
+    "title": "First loss derivative and final gradient",
     "original": {
-        "expression": "[before, w.grad.item()]",
+        "expression": "[(2*w).item(), w.grad.item()]",
         "values": [
             4.0,
             7.0
         ],
-        "note": "The old gradient survives and the second adds 3."
+        "note": "The first loss contributes 4. The second backward pass adds 3, leaving 7 in w.grad."
     },
     "corrected": {
-        "expression": "[before, w.grad.item()]",
+        "expression": "[(2*w).item(), w.grad.item()]",
         "values": [
-            0.0,
+            4.0,
             3.0
         ],
-        "note": "Clearing the buffer isolates the second gradient."
+        "note": "The first derivative is still 4. Clearing w.grad discards it, so the final gradient is 3."
     }
 }
 

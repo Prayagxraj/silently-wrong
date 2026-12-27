@@ -20,7 +20,7 @@ CASE = {
     "topic": "Vision",
     "goal": "Measure the signed brightness change from a light pixel to a darker one.",
     "choices": [
-        "-7",
+        "0",
         "249",
         "7"
     ],

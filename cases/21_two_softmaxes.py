@@ -24,7 +24,7 @@ CASE = {
     "topic": "Training",
     "goal": "Compute cross-entropy from the raw model scores for the correct class, class 0.",
     "choices": [
-        "0.127",
+        "0.119",
         "0.693",
         "0.383"
     ],

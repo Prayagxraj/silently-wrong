@@ -25,7 +25,7 @@ CASE = {
     "topic": "Inference",
     "goal": "Evaluate using BatchNorm’s initial running mean of 0 and variance of 1. Round to one decimal place.",
     "choices": [
-        "2.0",
+        "-2.0",
         "-1.0",
         "0.0"
     ],

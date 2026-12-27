@@ -22,7 +22,7 @@ CASE = {
     "topic": "Evaluation",
     "goal": "Center a new reading using only the training set.",
     "choices": [
-        "8.0",
+        "4.0",
         "6.0",
         "0.0"
     ],
