@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 240" role="img" aria-label="Silently Wrong. NumPy and PyTorch debugging challenges.">
+  <style>
+    @keyframes jump {0%,65%,100%{transform:translateY(0)} 75%{transform:translateY(-12px)} 84%{transform:translateY(0)} 91%{transform:translateY(-5px)}}
+    @keyframes blink {0%,30%,100%{opacity:1} 40%,88%{opacity:0}}
+    @media (prefers-reduced-motion:no-preference){.bug{animation:jump 3.6s steps(6) infinite}.cursor{animation:blink 1.2s steps(1) infinite}}
+  </style>
+  <rect width="1280" height="240" rx="20" fill="#171929"/>
+  <g font-family="Arial,Helvetica,sans-serif">
+    <text x="55" y="130" font-size="108" font-weight="bold" fill="#f7f6f0" letter-spacing="-5">Silently Wrong<tspan fill="#d2fc79">.</tspan></text>
+    <text x="62" y="191" font-family="monospace" font-weight="bold" font-size="26" letter-spacing="2.5" fill="#bbbeff">NUMPY + PYTORCH   /   DEBUGGING QUIZ</text>
+  </g>
+  <path d="M860 1L794 240H1150L1216 1Z" fill="#393ee9"/>
+  <g class="bug"><g transform="translate(919 40) scale(16)" shape-rendering="crispEdges"><path d="M2 0h1v1h-1zM8 0h1v1h-1zM3 1h1v1h-1zM7 1h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM10 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1z" fill="#d2fc79"/></g>
+</g>
+  <path class="cursor" fill="#d2fc79" d="M1194 177h44v9h-44z"/>
+</svg>
