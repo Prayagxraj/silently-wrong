@@ -6,8 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Prayagxraj/silently-wrong/actions/workflows/check.yml"><img src="https://github.com/Prayagxraj/silently-wrong/actions/workflows/check.yml/badge.svg?branch=main" alt="Verify puzzles"></a>
-  <img src="https://img.shields.io/badge/Python-3.12-393ee9" alt="Python 3.12">
-  <img src="https://img.shields.io/badge/30-puzzles-d2fc79?labelColor=171929" alt="30 puzzles">
+  <kbd>Python 3.12</kbd> · <kbd>30 puzzles</kbd>
 </p>
 
 **Every program runs. Can you spot where the result goes wrong?** Predict the output, open the explanation, then compare the original and corrected code. The browser quiz keeps score on your device. No account or GPU required.
