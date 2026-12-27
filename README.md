@@ -1,7 +1,66 @@
+# Silently Wrong
+
+Preflight checks the labels your data collator produces before supervised LLM fine-tuning, so you can catch missing replies, masked stop tokens and unintended prompt or padding loss on CPU without loading model weights.
+
+**[Explore the interactive label demo](https://prayagxraj.github.io/silently-wrong/)** · [Play the 30 puzzles](https://prayagxraj.github.io/silently-wrong/#quiz)
+
+## Install and run
+
+From the root of this checkout, use Python 3.12. These commands use the Linux CPU build of PyTorch.
+
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.13.0
+python -m pip install .
+preflight check examples/fixed.yaml
+```
+
+Expect `PASS: 1 row, 0 errors, 0 warnings`. Now try the broken version. It intentionally exits 1.
+
+```sh
+preflight check examples/broken.yaml
+```
+
+Look for `"check": "reply_discarded"` in the JSON output. Both examples use the tiny local tokenizer included here. After installation they run offline.
+
+## How a summarizer ended up learning the article
+
+A [CNN/DailyMail training script](https://github.com/rishabhg97/memorization-682proj/blob/fcb9d27fdb967931802313c4042d8bb1eb348287/gpt2_summarise_ft.py#L33-L115) tokenizes an article as input and supplies its highlights separately as labels. The script assumes those labels survive batching. Transformers documents that [DataCollatorForLanguageModeling with mlm=False](https://huggingface.co/docs/transformers/main_classes/data_collator#transformers.DataCollatorForLanguageModeling) copies the input IDs into the labels and ignores padding IDs. The script misuses that documented behaviour.
+
+On each of two real rows, the resulting batch had **511 input targets and zero summary targets** after the causal shift. The bundled examples reduce that failure to three words.
+
+| Example | Input | Labels after collation |
+|---|---|---|
+| Broken | Article text | Article text |
+| Fixed | Article text Summary &lt;end&gt; | -100 -100 Summary &lt;end&gt; |
+
+The fix puts the summary after the article, masks the article with `-100` and uses a collator that preserves the aligned labels. In a [small paired experiment](PAIRED.md), reference loss fell but generated summaries remained unrelated to the articles.
+
+## Check your own data
+
+Copy an [example config](examples/fixed.yaml) and point it at your local tokenizer directory and JSONL file. Paths are relative to the config. Export the actual pre-collation rows, including original labels and a separately derived `reply_start`. Without the original labels Preflight cannot identify a discarded separate target. See the [input formats and loss settings](PREFLIGHT.md).
+
+```sh
+preflight check config.yaml
+```
+
+Findings include the row, decoded tokens, labels, suggested fix and a related puzzle. Keep logs private if your data is sensitive. PASS and WARN exit 0, FAIL exits 1, and SKIPPED exits 2 for an incomplete audit.
+
+## Versions and limits
+
+- The install pins Transformers 4.57.1 and TRL 0.24.0 on Python 3.12. The quick start uses CPU PyTorch 2.13.0. [Separate replays](RECHECK.md) tested Transformers 5.27.1 and TRL 1.20.0 with explicit labels.
+- Use unpacked, single-reply causal examples. Export chat templates yourself. The CLI does not run a trainer, custom collator or remote tokenizer code. It checks complete loss of reply content, not partial clipping.
+- A single configured end token may be followed by whitespace. Set `train_end: true` when it must receive loss. An internal separator does not count as a reply end.
+- [Template checks](audit/chat.py) used two GSM8K rows per family. With the Transformers causal collator, [SmolLM3](https://huggingface.co/HuggingFaceTB/SmolLM3-3B/tree/fcdab600285a1a9288ed2b08a38e2499bb9cca79) shared padding and end IDs and lost the stop labels. [Qwen3](https://huggingface.co/Qwen/Qwen3-0.6B/tree/c1899de289a04d12100db370d81485cdf75e47ca) used distinct IDs and kept them. Both passed with preserved TRL labels.
+- A clean result covers only the supplied rows, settings and checks. See the [20-example audit](FINDINGS.md) for scope and reproduction.
+
+## Learn with 30 debugging puzzles
+
 <img src="assets/hero.svg" width="100%" alt="Silently Wrong — NumPy and PyTorch debugging puzzles">
 
 <p align="center">
-  <a href="https://prayagxraj.github.io/silently-wrong/"><img src="assets/play.svg" width="244" alt="Play the live quiz"></a>
+  <a href="https://prayagxraj.github.io/silently-wrong/#quiz"><img src="assets/play.svg" width="244" alt="Play the live quiz"></a>
 </p>
 
 <p align="center">

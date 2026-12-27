@@ -352,7 +352,7 @@ labels[ids == 2] = -100
 print((labels != -100).sum().item())
 ```
 
-**A** `2`　**B** `3`　**C** `1`
+**A** `4`　**B** `3`　**C** `1`
 
 <details>
 <summary>Reveal the answer and fix</summary>
@@ -521,7 +521,7 @@ with torch.no_grad():
 print(round(y[0, 0].item(), 1))
 ```
 
-**A** `2.0`　**B** `-1.0`　**C** `0.0`
+**A** `-2.0`　**B** `-1.0`　**C** `0.0`
 
 <details>
 <summary>Reveal the answer and fix</summary>
@@ -636,7 +636,7 @@ y = F.scaled_dot_product_attention(
 print(round(y.item(), 1))
 ```
 
-**A** `4.0`　**B** `35.7`　**C** `99.0`
+**A** `2.7`　**B** `35.7`　**C** `99.0`
 
 <details>
 <summary>Reveal the answer and fix</summary>
@@ -805,7 +805,7 @@ edge = np.diff(pixels)
 print(edge[0])
 ```
 
-**A** `-7`　**B** `249`　**C** `7`
+**A** `0`　**B** `249`　**C** `7`
 
 <details>
 <summary>Reveal the answer and fix</summary>
@@ -859,7 +859,7 @@ center = np.r_[train, test].mean()
 print((test - center)[0])
 ```
 
-**A** `8.0`　**B** `6.0`　**C** `0.0`
+**A** `4.0`　**B** `6.0`　**C** `0.0`
 
 <details>
 <summary>Reveal the answer and fix</summary>
@@ -968,12 +968,11 @@ import torch
 
 w = torch.tensor(2., requires_grad=True)
 (w ** 2).backward()
-before = 0. if w.grad is None else w.grad.item()
 (3 * w).backward()
 print(w.grad.item())
 ```
 
-**A** `4.0`　**B** `7.0`　**C** `3.0`
+**A** `4.0`　**B** `7.0`　**C** `6.0`
 
 <details>
 <summary>Reveal the answer and fix</summary>
@@ -988,7 +987,6 @@ import torch
 w = torch.tensor(2., requires_grad=True)
 (w ** 2).backward()
 w.grad = None
-before = 0. if w.grad is None else w.grad.item()
 (3 * w).backward()
 print(w.grad.item())
 ```
@@ -999,13 +997,13 @@ Clear the gradient between independent measurements. Keep it only for deliberate
 
 <details><summary>Inspect the intermediate values</summary>
 
-**Gradient before and after backward**
+**First loss derivative and final gradient**
 
 **Original** · `[4.0, 7.0]`  
-The old gradient survives and the second adds 3.
+The first loss contributes 4. The second backward pass adds 3, leaving 7 in w.grad.
 
-**Fixed** · `[0.0, 3.0]`  
-Clearing the buffer isolates the second gradient.
+**Fixed** · `[4.0, 3.0]`  
+The first derivative is still 4. Clearing w.grad discards it, so the final gradient is 3.
 
 </details>
 
@@ -1030,7 +1028,7 @@ valid = s * keep
 print(valid.max().item())
 ```
 
-**A** `-1.0`　**B** `-3.0`　**C** `0.0`
+**A** `7.0`　**B** `-3.0`　**C** `0.0`
 
 <details>
 <summary>Reveal the answer and fix</summary>
@@ -1139,7 +1137,7 @@ loss = torch.nn.CrossEntropyLoss()(x, y)
 print(round(loss.item(), 3))
 ```
 
-**A** `0.127`　**B** `0.693`　**C** `0.383`
+**A** `0.119`　**B** `0.693`　**C** `0.383`
 
 <details>
 <summary>Reveal the answer and fix</summary>
@@ -1267,7 +1265,7 @@ import torch
 p = torch.full((2, 2), 0.5).log()
 y = torch.tensor([1, -100])
 loss_fn = torch.nn.NLLLoss(reduction="mean")
-loss = loss_fn(p, y).mean()
+loss = loss_fn(p, y)
 print(round(loss.item(), 3))
 ```
 
@@ -1586,7 +1584,7 @@ mask[mask == 1] = 0
 print(mask.sum())
 ```
 
-**A** `2`　**B** `3`　**C** `0`
+**A** `1`　**B** `3`　**C** `0`
 
 <details>
 <summary>Reveal the answer and fix</summary>
@@ -1639,7 +1637,7 @@ allowed = torch.tril(grid, diagonal=1)
 print(allowed[0].sum().item())
 ```
 
-**A** `3`　**B** `2`　**C** `1`
+**A** `3`　**B** `2`　**C** `0`
 
 <details>
 <summary>Reveal the answer and fix</summary>

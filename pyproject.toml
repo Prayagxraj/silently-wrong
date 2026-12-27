@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "silently-wrong"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "torch>=2.11,<2.14", "transformers==4.57.1", "trl==0.24.0",
+  "datasets>=4.3,<5", "accelerate>=1.11,<2", "PyYAML>=6,<7",
+]
+
+[project.scripts]
+preflight = "preflight:main"
+
+[tool.setuptools]
+py-modules = ["preflight"]
