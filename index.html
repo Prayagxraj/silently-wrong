@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f6f0">
+<title>Silently Wrong · AI debugging challenges</title>
+<meta name="description" content="Predict the output of short NumPy and PyTorch programs, then compare each silent failure with its fix. Play offline and save your score.">
+<style>
+:root{--paper:#f7f6f0;--ink:#161828;--grey:#5c6071;--line:#d6d6ce;--blue:#393ee9;--lime:#d2fc79;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+button,a{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+button{background:none;border:none;padding:0;display:inline-flex;gap:9px;align-items:center;justify-content:center;font-weight:650}
+button:hover,a:hover{color:var(--blue)}
+button:focus-visible,a:focus-visible{outline:3px solid #e3762c;outline-offset:4px}
+button:disabled{opacity:.45;cursor:default}
+svg{display:block;flex:none}
+.wrap{width:min(1120px,90%);margin:auto}
+header{height:88px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:11px;font-size:25px;letter-spacing:-1.3px;font-weight:800;line-height:1}
+.nav,.row,.meta,.tools,.ident,.badge,.points,.outputs,.textLink{display:flex;align-items:center;gap:13px}
+.nav{gap:24px;font-size:14px}
+.nav button,.textLink{font-size:14px}
+.mono,.meta,.eyebrow,.badge,.key,.points,.filename,.num{font:600 12px/1.4 var(--mono);letter-spacing:.55px}
+.points{padding:8px 14px;border-radius:30px;background:var(--ink);color:#fff;gap:9px}
+.points span{color:var(--lime);font-size:14px}
+main{padding-top:40px}
+.meta{justify-content:space-between;margin-bottom:16px;text-transform:uppercase;letter-spacing:1px;color:var(--grey)}
+.ident{gap:12px}
+.num{background:var(--blue);color:white;padding:5px 10px;border-radius:5px;letter-spacing:.8px}
+.track{display:flex;gap:5px}
+.step{height:8px;width:21px;border-radius:2px;background:#dcddd6}
+.step.current{box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--blue);background:var(--blue)}
+.step.hit,.hit{background:#7aca99}
+.step.miss,.miss{background:#ff9d7f}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(42px,5vw,64px);line-height:1.07;font-weight:750;letter-spacing:-.061em;text-wrap:balance;outline:none}
+.lede{max-width:840px;font-size:19px;color:#505364;margin:12px 0 29px;letter-spacing:-.3px}
+.grid{display:grid;grid-template-columns:minmax(0,1.36fr) minmax(0,1fr);gap:24px;align-items:start}
+.editor{border-radius:18px;overflow:hidden;background:#181b2c;color:#f4f6ff;min-height:330px;display:flex;flex-direction:column}
+.bar,.barTail,.foot,.controls,.dialogTop{display:flex;justify-content:space-between;align-items:center}
+.bar{height:56px;padding:0 23px;border-bottom:1px solid #36394a;color:#d7daf1}
+.filename{display:flex;align-items:center;gap:10px;font-weight:400}
+.filename i{width:8px;height:8px;background:#9f99ff;border-radius:50%}
+.editor button{font-size:13px;color:#ebeaff}
+.editor button:hover,.editor button.active{color:var(--lime)}
+pre{padding:22px 18px 21px 0;overflow:auto;margin:0;font:15.8px/1.86 var(--mono);font-variant-ligatures:none;tab-size:4;flex:1}
+.line{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding-left:59px;text-indent:-59px}.line:before{text-indent:0}
+.line:before{content:attr(data-i);font-size:13px;display:inline-block;width:40px;text-align:right;margin-right:19px;color:#9397af;user-select:none}
+.line.plus{background:#34463f}
+.kw{color:#b4a1ff}.str{color:#d2fc79}.lit{color:#ffa880}.func{color:#89dbff}
+.barTail{padding:12px 23px 18px;font:12px var(--mono);letter-spacing:.7px;color:#aaaec6}
+.tabs{display:flex;gap:18px}
+.question{padding:27px 29px 24px;border:1px solid var(--line);border-radius:18px;background:#fff;min-height:330px}
+h2{font-size:29px;line-height:1.2;letter-spacing:-1.2px}
+.sub{font-size:14px;margin:6px 0 18px;color:var(--grey)}
+.answers{display:grid;gap:10px}
+.choice,.item{border:1.5px solid #d6d8de;border-radius:10px;justify-content:start;text-align:left;transition:background .12s,border-color .12s;padding:11px 14px;font:600 18px var(--mono);gap:14px}
+.choice .icon,.item .icon{margin-left:auto;opacity:.45}
+.choice:hover,.item:hover{background:#f0f0ff;color:#3035d5;border-color:#7377fc}
+.key{border-radius:6px;border:1px solid #dcdde3;color:#626577;display:grid;place-items:center;background:#f8f8fb;width:30px;height:30px;font-size:13px;flex-shrink:0}
+.choice:hover .key,.item:hover .key{background:var(--blue);color:#fff;border-color:var(--blue)}
+.controls{font-size:14px;margin:21px 0 27px;color:#484b60;gap:12px;flex-wrap:wrap}
+.tools{gap:19px}
+.foot{padding:20px 0 25px;border-top:1px solid var(--line);color:var(--grey);font-size:13px;gap:15px;flex-wrap:wrap}
+.foot strong{color:var(--ink)}
+.badge{color:#25482e;background:#deffb2;width:fit-content;padding:6px 10px;border-radius:6px;text-transform:uppercase;gap:6px;margin-bottom:14px}
+.badge.no{color:#8a3218;background:#ffe1d1}
+.outputs{gap:12px;margin-bottom:15px}
+.outputs span{flex:1;min-width:0;padding:10px 13px;border-radius:9px;background:#f5f5f8;font-size:13px;color:var(--grey)}
+.outputs span:last-child{background:#eeefff}
+.outputs b{display:block;font:700 22px var(--mono);letter-spacing:-1px;color:var(--ink);overflow-wrap:anywhere}
+.outputs span:last-child b{color:var(--blue)}
+.explain{font-size:15px;margin:13px 0;line-height:1.52}
+.guard{color:#4d5062;margin:16px 0;font-size:14px;border-left:3px solid #9fa2fd;padding-left:13px}
+.cta{background:var(--blue);color:white;padding:14px 19px;border-radius:10px;gap:16px;display:flex;width:100%;margin-top:17px}
+.cta:hover{color:white;background:#272bc3}
+.textLink{font-size:13px;color:#373bd8;text-decoration:underline;text-underline-offset:3px;gap:6px;display:inline-flex}
+dialog{width:min(540px,94vw);border-radius:18px;padding:25px;border:1px solid var(--line);color:var(--ink);max-height:85dvh}
+dialog::backdrop{background:#11132480}
+.dialogTop{gap:12px;margin-bottom:14px}
+dialog .items{display:grid;gap:8px}
+.item{font:600 15px/1.35 Arial,sans-serif;gap:12px;padding:9px}
+.item small{font-size:12px;color:var(--grey);font-weight:400;display:block;margin-top:2px}
+.item .hit{background:#deffb2}
+.item .miss{background:#ffe1d1}
+.final{max-width:700px;margin:15px auto 50px;text-align:center;padding:44px 30px}
+.final h1{color:var(--blue);font-size:clamp(68px,12vw,130px)}
+.final p{font-size:17px;margin:14px 0}
+.final .track{justify-content:center;margin:28px 0}
+.final .tools{justify-content:center;margin-top:20px;flex-wrap:wrap}
+#notice{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);color:white;background:var(--ink);padding:11px 16px;border-radius:10px;box-shadow:0 10px 30px #0002;font-size:14px;z-index:4}
+#notice:empty{display:none}
+@media(max-width:1030px){.grid{grid-template-columns:minmax(0,1.23fr) minmax(0,1fr);gap:16px}pre{font-size:13.5px}.question{padding:24px}.line{padding-left:40px;text-indent:-40px}.line:before{width:26px;margin-right:14px}}
+@media(max-width:870px){.grid{grid-template-columns:minmax(0,1fr)}.editor,.question{min-height:0}.wrap{max-width:690px}main{padding-top:27px}pre{font-size:15px;line-height:1.7}.bar{height:44px}.barTail{padding-bottom:14px}.lede{font-size:17px;margin-bottom:18px}.nav{gap:16px}.step{width:13px;height:7px}.sub{margin-bottom:12px}.question{padding:20px}header{height:74px}}
+@media(max-width:580px){.brand{font-size:20px;gap:7px;letter-spacing:-1px}.brand svg{width:29px}.wrap{width:92%}.nav .wide,.wide{display:none}.points{padding:6px 10px}.points span{font-size:12px}.meta,.num{font-size:10px}.meta{margin-bottom:13px}.ident{gap:9px}.step{width:7px;height:6px}.track{gap:4px}.nav{gap:12px}.nav .icon{width:19px;height:19px}h1{font-size:36px}h2{font-size:24px}.lede{font-size:16px}pre{padding:15px 8px 14px 0;font-size:clamp(11px,3.12vw,14px);line-height:1.65}.line{padding-left:31px;text-indent:-31px}.line:before{width:21px;margin-right:10px;font-size:10px}.bar,.barTail{padding-left:15px;padding-right:15px}.barTail{font-size:10px}.question{padding:17px}.choice{padding:8px 11px;font-size:16px}.controls,.foot{font-size:12px}.controls{margin:17px 0 22px}.tools{gap:12px}.filename{font-size:11px}.grid{gap:14px}.final{padding:35px 12px}.foot{gap:8px}dialog{padding:18px}.outputs b{font-size:19px}.answers{gap:8px}}
+@media(max-width:375px){.step{width:5px}.track{gap:3px}.meta{gap:6px}.brand{font-size:18px}.tabs{gap:10px}.barTail{letter-spacing:0}.barTail button{font-size:12px}.bar,.barTail{padding-left:10px;padding-right:10px}.controls .tools{gap:10px}.controls .tools button{gap:4px}.filename{font-size:10px}.outputs b{font-size:16px}.outputs span{padding:10px}.final h1{font-size:58px}}
+[hidden]{display:none!important}
+.track{gap:4px;max-width:48%}
+.step{width:11px}
+.final .track{max-width:100%}
+.stack{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.inspector{background:#fff;border:1px solid var(--line);border-radius:18px;padding:19px 21px}
+.inspector h3{font-size:21px;letter-spacing:-.7px;line-height:1.25}
+.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:13px 0}
+.pane{display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:12px;border:1px solid #dadce4;border-radius:11px;background:#fafafd}
+.pane:hover{border-color:var(--blue)}
+.pane[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:#f2f3ff}
+.paneTop{display:flex;justify-content:space-between;align-items:center;width:100%;font-size:14px}
+.paneTop small{font:12px var(--mono);color:#555879}
+.pane[aria-pressed=true] .paneTop{color:var(--blue)}
+.cells{width:100%;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:4px;margin:auto}
+.cell{font:600 14px/1.2 var(--mono);min-height:29px;border-radius:5px;background:#373cd8;color:white;display:grid;place-items:center;padding:5px 0}
+.cell.zero{color:#535671;background:#e3e4ef}
+.cell.negative{color:#8f2f11;background:#ffdacc}
+.valueNote{font-size:16px;line-height:1.4}
+.formula{font-size:14px;color:#494d66;margin-top:9px}
+.formula summary,.reading summary{cursor:pointer;color:var(--blue);font-weight:600}
+.formula code{display:block;background:#f4f5fc;color:#181b2c;font:14px/1.6 var(--mono);padding:9px 12px;border-radius:6px;margin:9px 0;overflow-wrap:anywhere}
+.chooser{display:flex;align-items:center;gap:14px;margin-bottom:14px;color:var(--grey);font-weight:600;font-size:14px;position:relative}
+.chooser:after{content:'';width:7px;height:7px;transform:rotate(45deg);border:solid #383c60;border-width:0 2px 2px 0;position:absolute;right:17px;top:13px;pointer-events:none}
+.chooser select{appearance:none;background:#f5f6ff;border-radius:10px;flex:1;padding:8px 12px;color:var(--ink);border:1px solid #d6d9f0;font:inherit}
+#empty{font-size:16px;padding:20px 0}
+.reading article{padding:16px 0 24px;border-bottom:1px solid var(--line)}
+.reading pre{background:#181b2c;color:white;white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border-radius:12px;margin:10px 0}
+.reading details{margin-top:13px}
+.reading h2{margin-bottom:10px}
+.explain{font-size:16px}
+.meta,.num,.filename,.barTail{font-size:12px}
+.question:focus{outline:none}
+@media(max-width:1030px){.step{width:8px}.inspector{padding:15px}.pane{padding:10px}.cell{font-size:12px}}
+@media(max-width:870px){.step{width:6px}.stack{gap:14px}.meta{gap:14px}.decimals .cell{font-size:12px}}
+@media(max-width:620px){.track{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,6px);gap:4px;max-width:none}.step{width:7px;height:6px}.meta{gap:6px}.ident{gap:7px}.barTail{letter-spacing:0}.num{padding:5px 7px}.cell{font-size:12px}.pane{padding:9px}.compare{gap:8px}.paneTop small{font-size:12px;letter-spacing:-.35px}.brand{font-size:19px}.filename{letter-spacing:0}.inspector{padding:14px}.inspector h3{font-size:19px}.valueNote{font-size:15px}.cells.decimals{grid-template-columns:1fr}.decimals .cell{font-size:14px;min-height:25px}.meta,.num{letter-spacing:.1px}.barTail .tabs{gap:12px}.barTail button{font-size:13px}.barTail{padding-left:12px;padding-right:12px}.paneTop{font-size:13px}.cell{letter-spacing:-.7px}.foot{font-size:13px}.tools button{min-height:35px}.controls{font-size:14px}.step.current{box-shadow:0 0 0 1px white,0 0 0 2px var(--blue)}}
+@media(max-width:420px){.step{width:5px}.track{gap:3px}.barTail{font-size:12px}.ident{gap:6px}.num{padding:4px 5px}}
+@media(max-width:360px){.step{width:4px}.track{gap:3px}.brand{font-size:18px}.paneTop{flex-direction:column;align-items:start;gap:2px}.barTail .tabs{gap:8px}.barTail button{font-size:12px}.filename{font-size:12px;gap:4px}.pane{padding:7px}.cells{gap:2px}.inspector{padding:12px}.compare{gap:6px}.cell{letter-spacing:-1px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><span id="face"></span>Silently Wrong</div>
+  <nav class="nav" hidden><button id="browse" aria-label="All cases"></button><div class="points" aria-label="Correct answers out of all cases"><b class="wide">SCORE</b><span id="score"></span></div></nav>
+</header>
+<main id="app"><section class="reading"><h1>Predict the output</h1><p class="lede">Reading mode · Open in a browser for scoring and interactive examples.</p><article><h2>01 · The perfect classifier</h2><p>Score three predictions against their labels, one pair at a time.</p><pre>import numpy as np
+
+truth = np.array([0, 1, 2])
+pred = np.array([[0], [1], [2]])
+score = (pred == truth).mean()
+print(f&quot;{score:.0%}&quot;)</pre><b>A) 100% · B) 33% · C) 0%</b><details><summary>Reveal answer and fix</summary><p>The output is 33%. A column with shape (3, 1) meets a vector with shape (3,). NumPy makes a 3 × 3 table of all pairs. Just the three diagonal entries match, so it counts three hits out of nine.</p><pre>import numpy as np
+
+truth = np.array([0, 1, 2])
+pred = np.array([[0], [1], [2]])
+pred = pred.squeeze(axis=1)
+assert pred.shape == truth.shape
+score = (pred == truth).mean()
+print(f&quot;{score:.0%}&quot;)</pre><p>Fixed output · 100%</p></details></article><article><h2>02 · One last batch</h2><p>Report accuracy across all four examples. A one marks a correct prediction.</p><pre>import numpy as np
+
+batches = [[0, 0, 0], [1]]
+scores = [np.mean(b) for b in batches]
+accuracy = np.mean(scores)
+print(f&quot;{accuracy:.0%}&quot;)</pre><b>A) 50% · B) 25% · C) 75%</b><details><summary>Reveal answer and fix</summary><p>The output is 50%. The first batch scores zero and the second scores one. Averaging the two scores gives one example the same weight as the other three combined.</p><pre>import numpy as np
+
+batches = [[0, 0, 0], [1]]
+scores = [np.mean(b) for b in batches]
+sizes = [len(b) for b in batches]
+accuracy = np.average(scores, weights=sizes)
+print(f&quot;{accuracy:.0%}&quot;)</pre><p>Fixed output · 25%</p></details></article><article><h2>03 · The longer document vector</h2><p>Find the document with the closest direction to the query using cosine similarity.</p><pre>import numpy as np
+
+q = np.array([1., 0.])
+docs = np.array([[1., 0.], [5., 12.]])
+scores = docs @ q
+best = &quot;AB&quot;[scores.argmax()]
+print(&quot;Tie&quot; if scores[0] == scores[1] else best)</pre><b>A) A · B) Tie · C) B</b><details><summary>Reveal answer and fix</summary><p>The output is B. The raw dot products are 1 and 5. B wins on length. After normalization, A points exactly along the query and B scores only 5/13.</p><pre>import numpy as np
+
+q = np.array([1., 0.])
+docs = np.array([[1., 0.], [5., 12.]])
+norms = np.linalg.norm(docs, axis=1)
+length = np.linalg.norm(q)
+assert length &gt; 0 and (norms &gt; 0).all()
+scores = (docs @ q) / (norms * length)
+best = &quot;AB&quot;[scores.argmax()]
+print(&quot;Tie&quot; if scores[0] == scores[1] else best)</pre><p>Fixed output · A</p></details></article><article><h2>04 · Red, green, or both?</h2><p>Convert an HWC image to CHW and read the first channel across two pixels.</p><pre>import numpy as np
+
+rgb = np.array([[[1, 10, 100],
+                 [2, 20, 200]]])
+chw = rgb.reshape(3, 1, 2)
+print(chw[0, 0].tolist())</pre><b>A) [1, 2] · B) [1, 10] · C) [1, 100]</b><details><summary>Reveal answer and fix</summary><p>The output is [1, 10]. Reshape reads the existing order. It groups red and green from the first pixel together. Moving the channel axis puts the two red values together.</p><pre>import numpy as np
+
+rgb = np.array([[[1, 10, 100],
+                 [2, 20, 200]]])
+chw = rgb.transpose(2, 0, 1)
+print(chw[0, 0].tolist())</pre><p>Fixed output · [1, 2]</p></details></article><article><h2>05 · A photo finish</h2><p>Return the index of the higher original score. The first index is zero.</p><pre>import numpy as np
+
+scores = np.array([0.5, 0.5001])
+ranked = scores.astype(np.float16)
+print(ranked.argmax())</pre><b>A) 1 · B) [0, 1] · C) 0</b><details><summary>Reveal answer and fix</summary><p>The output is 0. Both scores round to 0.5 in float16. NumPy returns the first index when maxima tie. Casting the rounded values back up cannot recover the lead.</p><pre>import numpy as np
+
+scores = np.array([0.5, 0.5001])
+ranked = scores.astype(np.float32)
+print(ranked.argmax())</pre><p>Fixed output · 1</p></details></article><article><h2>06 · A threshold of 256</h2><p>Count all bytes below the mathematical integer 256.</p><pre>import torch
+
+x = torch.tensor([0, 255], dtype=torch.uint8)
+count = (x &lt; 256).sum()
+print(count.item())</pre><b>A) 0 · B) 1 · C) 2</b><details><summary>Reveal answer and fix</summary><p>The output is 0. In this operation PyTorch compares in uint8. The scalar 256 wraps to 0, so even the zero fails the test. The original tensor contains two valid bytes.</p><pre>import torch
+
+x = torch.tensor([0, 255], dtype=torch.uint8)
+count = (x.to(torch.int32) &lt; 256).sum()
+print(count.item())</pre><p>Fixed output · 2</p></details></article><article><h2>07 · The missing stop token</h2><p>Keep the real end token in the training labels. The final two positions are padding and share its ID.</p><pre>import torch
+
+ids = torch.tensor([7, 2, 2, 2])
+keep = torch.tensor([True, True, False, False])
+labels = ids.clone()
+labels[ids == 2] = -100
+print((labels != -100).sum().item())</pre><b>A) 2 · B) 3 · C) 1</b><details><summary>Reveal answer and fix</summary><p>The output is 1. The real end token and the two padding positions all have ID 2. Masking by ID removes three positions, including the one that should teach the model to stop.</p><pre>import torch
+
+ids = torch.tensor([7, 2, 2, 2])
+keep = torch.tensor([True, True, False, False])
+labels = ids.clone()
+labels[~keep] = -100
+print((labels != -100).sum().item())</pre><p>Fixed output · 2</p></details></article><article><h2>08 · A perfect language model?</h2><p>Score next-token accuracy for a model that simply copies the current token. These are raw predictions.</p><pre>import torch
+
+tokens = torch.tensor([3, 7, 9, 2])
+pred = tokens.clone()
+hits = pred == tokens
+print(f&quot;{hits.float().mean().item():.0%}&quot;)</pre><b>A) 0% · B) 100% · C) 25%</b><details><summary>Reveal answer and fix</summary><p>The output is 100%. Every prediction equals the token at the same position. Predicting the next token correctly requires matching the following position. This copy model gets all three transitions wrong.</p><pre>import torch
+
+tokens = torch.tensor([3, 7, 9, 2])
+pred = tokens.clone()
+hits = pred[:-1] == tokens[1:]
+print(f&quot;{hits.float().mean().item():.0%}&quot;)</pre><p>Fixed output · 0%</p></details></article><article><h2>09 · Yesterday’s weights</h2><p>Keep a snapshot of a parameter before an in-place update.</p><pre>import torch
+
+w = torch.tensor([7.], requires_grad=True)
+saved = w.detach()
+with torch.no_grad():
+    w.zero_()
+print(saved.item())</pre><b>A) 0.0 · B) 7.0 · C) None</b><details><summary>Reveal answer and fix</summary><p>The output is 0.0. detach() stops gradient tracking but shares the tensor’s storage. When the update writes zero to the parameter, the snapshot sees that same zero.</p><pre>import torch
+
+w = torch.tensor([7.], requires_grad=True)
+saved = w.detach().clone()
+with torch.no_grad():
+    w.zero_()
+print(saved.item())</pre><p>Fixed output · 7.0</p></details></article><article><h2>10 · The inference switch</h2><p>Evaluate using BatchNorm’s initial running mean of 0 and variance of 1. Round to one decimal place.</p><pre>import torch
+
+bn = torch.nn.BatchNorm1d(1)
+x = torch.tensor([[2.], [6.]])
+with torch.no_grad():
+    y = bn(x)
+print(round(y[0, 0].item(), 1))</pre><b>A) 2.0 · B) -1.0 · C) 0.0</b><details><summary>Reveal answer and fix</summary><p>The output is -1.0. A new BatchNorm layer starts in training mode. It normalizes the first sample using this batch’s mean of 4 and standard deviation of 2. Disabling gradients leaves training mode unchanged.</p><pre>import torch
+
+bn = torch.nn.BatchNorm1d(1)
+x = torch.tensor([[2.], [6.]])
+bn.eval()
+with torch.no_grad():
+    y = bn(x)
+print(round(y[0, 0].item(), 1))</pre><p>Fixed output · 2.0</p></details></article><article><h2>11 · Whose probability is it?</h2><p>Compute each sample’s probability distribution over three classes. Report the first row’s sum.</p><pre>import torch
+
+logits = torch.zeros(2, 3)
+p = torch.softmax(logits, dim=0)
+print(round(p[0].sum().item(), 1))</pre><b>A) 1.5 · B) 1.0 · C) 0.5</b><details><summary>Reveal answer and fix</summary><p>The output is 1.5. Dimension zero runs down the two samples. Each class assigns half its mass to each sample. Three halves in a row add up to 1.5.</p><pre>import torch
+
+logits = torch.zeros(2, 3)
+p = torch.softmax(logits, dim=-1)
+print(round(p[0].sum().item(), 1))</pre><p>Fixed output · 1.0</p></details></article><article><h2>12 · Attention to padding</h2><p>Average the two real values with equal attention. The last key is padding.</p><pre>import torch
+import torch.nn.functional as F
+
+q = torch.zeros(1, 1, 1, 1)
+k = torch.zeros(1, 1, 3, 1)
+v = torch.tensor([2., 6., 99.]).view_as(k)
+pad = torch.tensor([[False, False, True]])
+y = F.scaled_dot_product_attention(
+    q, k, v, attn_mask=pad
+)
+print(round(y.item(), 1))</pre><b>A) 4.0 · B) 35.7 · C) 99.0</b><details><summary>Reveal answer and fix</summary><p>The output is 99.0. The boolean mask passed to scaled_dot_product_attention uses True for positions that may participate. The code lets only the padded value through. The zero logits otherwise give all allowed keys equal weight.</p><pre>import torch
+import torch.nn.functional as F
+
+q = torch.zeros(1, 1, 1, 1)
+k = torch.zeros(1, 1, 3, 1)
+v = torch.tensor([2., 6., 99.]).view_as(k)
+pad = torch.tensor([[False, False, True]])
+y = F.scaled_dot_product_attention(
+    q, k, v, attn_mask=~pad
+)
+print(round(y.item(), 1))</pre><p>Fixed output · 4.0</p></details></article><article><h2>13 · Three votes, two counts</h2><p>Count every vote for each class. Class 1 received two votes.</p><pre>import numpy as np
+
+counts = np.zeros(3, dtype=int)
+votes = [1, 1, 2]
+counts[votes] += 1
+print(counts.sum())</pre><b>A) 2 · B) 3 · C) 1</b><details><summary>Reveal answer and fix</summary><p>The output is 2. Advanced indexing reads both copies of bin 1 before writing either update. Both writes store 1. The three votes become two counts.</p><pre>import numpy as np
+
+counts = np.zeros(3, dtype=int)
+votes = [1, 1, 2]
+np.add.at(counts, votes, 1)
+print(counts.sum())</pre><p>Fixed output · 3</p></details></article><article><h2>14 · The edit that disappeared</h2><p>Set channel 0 to zero in the first and third pixels. Report the first channel’s sum.</p><pre>import numpy as np
+
+x = np.array([[2, 1], [3, 1], [4, 1]])
+rows = [0, 2]
+x[rows][:, 0] = 0
+print(x[:, 0].sum())</pre><b>A) 3 · B) 0 · C) 9</b><details><summary>Reveal answer and fix</summary><p>The output is 9. Selecting rows by a list makes a copy. The second set of brackets edits that temporary array. The source still holds 2, 3 and 4.</p><pre>import numpy as np
+
+x = np.array([[2, 1], [3, 1], [4, 1]])
+rows = [0, 2]
+x[rows, 0] = 0
+print(x[:, 0].sum())</pre><p>Fixed output · 3</p></details></article><article><h2>15 · Which way is the edge?</h2><p>Measure the signed brightness change from a light pixel to a darker one.</p><pre>import numpy as np
+
+pixels = np.array([10, 3], dtype=np.uint8)
+edge = np.diff(pixels)
+print(edge[0])</pre><b>A) -7 · B) 249 · C) 7</b><details><summary>Reveal answer and fix</summary><p>The output is 249. Both pixels are unsigned bytes. Subtraction keeps that type, so a difference of −7 wraps to 249.</p><pre>import numpy as np
+
+pixels = np.array([10, 3], dtype=np.uint8)
+edge = np.diff(pixels.astype(np.int16))
+print(edge[0])</pre><p>Fixed output · -7</p></details></article><article><h2>16 · A test set that moves the baseline</h2><p>Center a new reading using only the training set.</p><pre>import numpy as np
+
+train = np.array([1., 2., 3.])
+test = np.array([10.])
+center = np.r_[train, test].mean()
+print((test - center)[0])</pre><b>A) 8.0 · B) 6.0 · C) 0.0</b><details><summary>Reveal answer and fix</summary><p>The output is 6.0. Including the test value raises the fitted mean from 2 to 4. The held-out reading changes its own baseline.</p><pre>import numpy as np
+
+train = np.array([1., 2., 3.])
+test = np.array([10.])
+center = train.mean()
+print((test - center)[0])</pre><p>Fixed output · 8.0</p></details></article><article><h2>17 · The invisible class</h2><p>Report balanced accuracy. Each class should have equal influence.</p><pre>import numpy as np
+
+y = np.array([0, 0, 0, 1])
+pred = np.zeros_like(y)
+hits = y == pred
+score = hits.mean()
+print(f&quot;{score:.0%}&quot;)</pre><b>A) 75% · B) 50% · C) 25%</b><details><summary>Reveal answer and fix</summary><p>The output is 75%. Predicting zero every time gets three examples right but misses the entire minority class. The two class recalls are 100% and 0%.</p><pre>import numpy as np
+
+y = np.array([0, 0, 0, 1])
+pred = np.zeros_like(y)
+hits = y == pred
+recalls = [hits[y == k].mean() for k in (0, 1)]
+score = np.mean(recalls)
+print(f&quot;{score:.0%}&quot;)</pre><p>Fixed output · 50%</p></details></article><article><h2>18 · A gradient from yesterday</h2><p>Measure only the second loss gradient with respect to w. The two measurements are independent.</p><pre>import torch
+
+w = torch.tensor(2., requires_grad=True)
+(w ** 2).backward()
+before = 0. if w.grad is None else w.grad.item()
+(3 * w).backward()
+print(w.grad.item())</pre><b>A) 4.0 · B) 7.0 · C) 3.0</b><details><summary>Reveal answer and fix</summary><p>The output is 7.0. The first derivative is 2w, which gives 4. The next backward pass adds 3 to the existing gradient buffer.</p><pre>import torch
+
+w = torch.tensor(2., requires_grad=True)
+(w ** 2).backward()
+w.grad = None
+before = 0. if w.grad is None else w.grad.item()
+(3 * w).backward()
+print(w.grad.item())</pre><p>Fixed output · 3.0</p></details></article><article><h2>19 · When padding wins</h2><p>Take the maximum over two real token scores. The last position is padding.</p><pre>import torch
+
+s = torch.tensor([-3., -1., 7.])
+keep = torch.tensor([True, True, False])
+valid = s * keep
+print(valid.max().item())</pre><b>A) -1.0 · B) -3.0 · C) 0.0</b><details><summary>Reveal answer and fix</summary><p>The output is 0.0. Multiplying the last score by zero leaves a new contender. Zero outranks both real scores, which are negative.</p><pre>import torch
+
+s = torch.tensor([-3., -1., 7.])
+keep = torch.tensor([True, True, False])
+valid = s.masked_fill(~keep, -torch.inf)
+print(valid.max().item())</pre><p>Fixed output · -1.0</p></details></article><article><h2>20 · A threshold in the wrong units</h2><p>Count predictions with sigmoid probability at least 0.5. The model returns raw logits.</p><pre>import torch
+
+z = torch.tensor([-1., 0.2, 1.])
+positive = z &gt;= 0.5
+print(positive.sum().item())</pre><b>A) 1 · B) 2 · C) 3</b><details><summary>Reveal answer and fix</summary><p>The output is 1. A logit of zero maps to a probability of 0.5. The logit 0.2 already qualifies, but a threshold of 0.5 on the raw outputs rejects it.</p><pre>import torch
+
+z = torch.tensor([-1., 0.2, 1.])
+positive = z.sigmoid() &gt;= 0.5
+print(positive.sum().item())</pre><p>Fixed output · 2</p></details></article><article><h2>21 · The second softmax</h2><p>Compute cross-entropy from the raw model scores for the correct class, class 0.</p><pre>import torch
+
+logits = torch.tensor([[2., 0.]])
+y = torch.tensor([0])
+x = logits.softmax(dim=1)
+loss = torch.nn.CrossEntropyLoss()(x, y)
+print(round(loss.item(), 3))</pre><b>A) 0.127 · B) 0.693 · C) 0.383</b><details><summary>Reveal answer and fix</summary><p>The output is 0.383. CrossEntropyLoss applies log-softmax internally. Feeding in probabilities compresses a two-point logit gap to about 0.762 before that step. The correct class pays a larger loss.</p><pre>import torch
+
+logits = torch.tensor([[2., 0.]])
+y = torch.tensor([0])
+x = logits
+loss = torch.nn.CrossEntropyLoss()(x, y)
+print(round(loss.item(), 3))</pre><p>Fixed output · 0.127</p></details></article><article><h2>22 · The diluted embedding</h2><p>Average the two real token values. Both zero positions are padding.</p><pre>import torch
+
+x = torch.tensor([2., 6., 0., 0.])
+keep = torch.tensor([1, 1, 0, 0]).bool()
+pooled = x.mean()
+print(pooled.item())</pre><b>A) 4.0 · B) 2.0 · C) 8.0</b><details><summary>Reveal answer and fix</summary><p>The output is 2.0. The padding contributes nothing to the sum, yet it doubles the divisor from two to four. The pooled value shrinks by half.</p><pre>import torch
+
+x = torch.tensor([2., 6., 0., 0.])
+keep = torch.tensor([1, 1, 0, 0]).bool()
+assert keep.any()
+pooled = x[keep].mean()
+print(pooled.item())</pre><p>Fixed output · 4.0</p></details></article><article><h2>23 · An ignored label still counts</h2><p>Report the mean negative log-likelihood over valid targets. The final target is ignored.</p><pre>import torch
+
+p = torch.full((2, 2), 0.5).log()
+y = torch.tensor([1, -100])
+loss_fn = torch.nn.NLLLoss(reduction=&quot;none&quot;)
+loss = loss_fn(p, y).mean()
+print(round(loss.item(), 3))</pre><b>A) 0.347 · B) 0.693 · C) 1.386</b><details><summary>Reveal answer and fix</summary><p>The output is 0.347. The unreduced loss puts a zero in the ignored slot. A plain mean includes that slot in its divisor. The built-in mean excludes the ignored target.</p><pre>import torch
+
+p = torch.full((2, 2), 0.5).log()
+y = torch.tensor([1, -100])
+loss_fn = torch.nn.NLLLoss(reduction=&quot;mean&quot;)
+loss = loss_fn(p, y).mean()
+print(round(loss.item(), 3))</pre><p>Fixed output · 0.693</p></details></article><article><h2>24 · The moving teacher</h2><p>Train only the student. Measure whether the teacher received a gradient.</p><pre>import torch
+
+t = torch.tensor(3., requires_grad=True)
+s = torch.tensor(1., requires_grad=True)
+target = t
+((s - target) ** 2).backward()
+g = t.grad
+print(None if g is None else g.item())</pre><b>A) None · B) 0.0 · C) 4.0</b><details><summary>Reveal answer and fix</summary><p>The output is 4.0. The loss connects to both scalars. Its derivative with respect to the teacher is twice the difference between 3 and 1. A fixed target should have no gradient path.</p><pre>import torch
+
+t = torch.tensor(3., requires_grad=True)
+s = torch.tensor(1., requires_grad=True)
+target = t.detach()
+((s - target) ** 2).backward()
+g = t.grad
+print(None if g is None else g.item())</pre><p>Fixed output · None</p></details></article><article><h2>25 · The last token moved</h2><p>Read the last real token from a left-padded sequence. Zero marks padding.</p><pre>import torch
+
+ids = torch.tensor([0, 0, 7, 9])
+mask = (ids != 0).long()
+last = mask.sum() - 1
+print(ids[last].item())</pre><b>A) 9 · B) 0 · C) 7</b><details><summary>Reveal answer and fix</summary><p>The output is 0. There are two real tokens, but they occupy indices 2 and 3. Subtracting one from the count points to index 1. Reversing the mask finds the last valid position even with left padding.</p><pre>import torch
+
+ids = torch.tensor([0, 0, 7, 9])
+mask = (ids != 0).long()
+assert mask.any()
+last = len(ids) - 1 - mask.flip(0).argmax()
+print(ids[last].item())</pre><p>Fixed output · 9</p></details></article><article><h2>26 · Rank or document ID?</h2><p>Return the zero-based descending rank of document 0. Scores are distinct.</p><pre>import numpy as np
+
+scores = np.array([10., 40., 20.])
+order = np.argsort(-scores)
+ranks = order
+print(ranks[0])</pre><b>A) 2 · B) 0 · C) 1</b><details><summary>Reveal answer and fix</summary><p>The output is 1. The sorted order gives a document ID at each rank. Its first entry names the winner, document 1. Document 0 is last, at rank 2.</p><pre>import numpy as np
+
+scores = np.array([10., 40., 20.])
+order = np.argsort(-scores)
+ranks = np.argsort(order)
+print(ranks[0])</pre><p>Fixed output · 2</p></details></article><article><h2>27 · Two middle values</h2><p>Report the midpoint of the two middle latencies for this even-sized batch.</p><pre>import torch
+
+ms = torch.tensor([1., 2., 8., 9.])
+mid = ms.median()
+print(mid.item())</pre><b>A) 2.0 · B) 5.0 · C) 8.0</b><details><summary>Reveal answer and fix</summary><p>The output is 2.0. For an even number of values, torch.median returns the lower middle element. The two middle values are 2 and 8, whose midpoint is 5.</p><pre>import torch
+
+ms = torch.tensor([1., 2., 8., 9.])
+mid = ms.quantile(0.5, interpolation=&quot;linear&quot;)
+print(mid.item())</pre><p>Fixed output · 5.0</p></details></article><article><h2>28 · Two crops per image</h2><p>Label two adjacent crops of each image. The crop order is A, A, B, B.</p><pre>import torch
+
+y = torch.tensor([0, 1])
+crops = torch.tensor([0, 0, 1, 1])
+labels = y.repeat(2)
+print((labels == crops).sum().item())</pre><b>A) 2 · B) 4 · C) 0</b><details><summary>Reveal answer and fix</summary><p>The output is 2. Repeating the whole label vector produces A, B, A, B. Only the first and last positions match the crop order.</p><pre>import torch
+
+y = torch.tensor([0, 1])
+crops = torch.tensor([0, 0, 1, 1])
+labels = y.repeat_interleave(2)
+print((labels == crops).sum().item())</pre><p>Fixed output · 4</p></details></article><article><h2>29 · A one-way label swap</h2><p>Swap binary segmentation labels 0 and 1. Count foreground pixels after the swap.</p><pre>import numpy as np
+
+mask = np.array([0, 1, 0])
+mask[mask == 0] = 1
+mask[mask == 1] = 0
+print(mask.sum())</pre><b>A) 2 · B) 3 · C) 0</b><details><summary>Reveal answer and fix</summary><p>The output is 0. The first replacement converts both zeros to ones. The second pass sees three ones and clears all of them. It cannot distinguish newly written values from original ones.</p><pre>import numpy as np
+
+mask = np.array([0, 1, 0])
+mask = np.where(mask == 0, 1, 0)
+print(mask.sum())</pre><p>Fixed output · 2</p></details></article><article><h2>30 · A glimpse of the future</h2><p>Build a causal allow mask for three tokens. Count how many keys the first query can see, including itself.</p><pre>import torch
+
+grid = torch.ones(3, 3, dtype=torch.bool)
+allowed = torch.tril(grid, diagonal=1)
+print(allowed[0].sum().item())</pre><b>A) 3 · B) 2 · C) 1</b><details><summary>Reveal answer and fix</summary><p>The output is 2. A diagonal offset of one keeps the first superdiagonal. The first query can read token 1, and the second can read token 2. Both can peek at a future token.</p><pre>import torch
+
+grid = torch.ones(3, 3, dtype=torch.bool)
+allowed = torch.tril(grid, diagonal=0)
+print(allowed[0].sum().item())</pre><p>Fixed output · 1</p></details></article></section></main>
+<footer class="foot"><span>Created by <strong>Prayag Raj</strong> · @Prayagxraj</span><span>Outputs verified in Python</span></footer>
+</div>
+<dialog id="library" aria-label="All cases"></dialog>
+<dialog id="reset" aria-label="Restart"><h2>Start a new round?</h2><p class="explain">This clears the answers from this round.</p><button class="cta" data-act="again">Restart quiz</button><button style="margin-top:14px" data-act="cancel">Keep playing</button></dialog>
+<div role="status" id="notice"></div>
+<script id="data" type="application/json">[{"title":"The perfect classifier","topic":"Evaluation","goal":"Score three predictions against their labels, one pair at a time.","choices":["100%","33%","0%"],"observed":"33%","expected":"100%","why":"A column with shape (3, 1) meets a vector with shape (3,). NumPy makes a 3 × 3 table of all pairs. Just the three diagonal entries match, so it counts three hits out of nine.","guard":"Remove only the known singleton axis. Assert that the two shapes match before scoring.","source":"https://numpy.org/doc/stable/user/basics.broadcasting.html","reference":"Broadcasting","visual":{"title":"Which pairs match?","original":{"expression":"pred == truth","values":[[1,0,0],[0,1,0],[0,0,1]],"note":"Nine comparisons. Only the diagonal matches."},"corrected":{"expression":"pred == truth","values":[1,1,1],"note":"Three comparisons. Each prediction meets just its own label."}},"library":"NumPy","path":"01_accuracy.py","original":"import numpy as np\n\ntruth = np.array([0, 1, 2])\npred = np.array([[0], [1], [2]])\nscore = (pred == truth).mean()\nprint(f\"{score:.0%}\")","corrected":"import numpy as np\n\ntruth = np.array([0, 1, 2])\npred = np.array([[0], [1], [2]])\npred = pred.squeeze(axis=1)\nassert pred.shape == truth.shape\nscore = (pred == truth).mean()\nprint(f\"{score:.0%}\")"},{"title":"One last batch","topic":"Evaluation","goal":"Report accuracy across all four examples. A one marks a correct prediction.","choices":["50%","25%","75%"],"observed":"50%","expected":"25%","why":"The first batch scores zero and the second scores one. Averaging the two scores gives one example the same weight as the other three combined.","guard":"Count correct predictions and examples across the epoch, or weight each batch mean by its size.","source":"https://numpy.org/doc/stable/reference/generated/numpy.average.html","reference":"Average","visual":{"title":"Weight of each example","original":{"expression":"[1 / len(b) / len(batches) for b in batches for _ in b]","values":[0.1667,0.1667,0.1667,0.5],"note":"The last example gets half the vote."},"corrected":{"expression":"[1 / sum(sizes) for b in batches for _ in b]","values":[0.25,0.25,0.25,0.25],"note":"All four examples contribute equally."}},"library":"NumPy","path":"02_batch_mean.py","original":"import numpy as np\n\nbatches = [[0, 0, 0], [1]]\nscores = [np.mean(b) for b in batches]\naccuracy = np.mean(scores)\nprint(f\"{accuracy:.0%}\")","corrected":"import numpy as np\n\nbatches = [[0, 0, 0], [1]]\nscores = [np.mean(b) for b in batches]\nsizes = [len(b) for b in batches]\naccuracy = np.average(scores, weights=sizes)\nprint(f\"{accuracy:.0%}\")"},{"title":"The longer document vector","topic":"Retrieval","goal":"Find the document with the closest direction to the query using cosine similarity.","choices":["A","Tie","B"],"observed":"B","expected":"A","why":"The raw dot products are 1 and 5. B wins on length. After normalization, A points exactly along the query and B scores only 5/13.","guard":"For cosine retrieval, normalize both vectors and define how to handle zero vectors. A raw dot product is valid when that is your intended metric.","source":"https://scikit-learn.org/stable/modules/generated/sklearn.metrics.pairwise.cosine_similarity.html","reference":"Cosine similarity","visual":{"title":"Document scores","original":{"expression":"scores","values":[1.0,5.0],"note":"Length pushes B into first place."},"corrected":{"expression":"scores","values":[1.0,0.3846],"note":"A wins once both directions are normalized."}},"library":"NumPy","path":"03_retrieval.py","original":"import numpy as np\n\nq = np.array([1., 0.])\ndocs = np.array([[1., 0.], [5., 12.]])\nscores = docs @ q\nbest = \"AB\"[scores.argmax()]\nprint(\"Tie\" if scores[0] == scores[1] else best)","corrected":"import numpy as np\n\nq = np.array([1., 0.])\ndocs = np.array([[1., 0.], [5., 12.]])\nnorms = np.linalg.norm(docs, axis=1)\nlength = np.linalg.norm(q)\nassert length > 0 and (norms > 0).all()\nscores = (docs @ q) / (norms * length)\nbest = \"AB\"[scores.argmax()]\nprint(\"Tie\" if scores[0] == scores[1] else best)"},{"title":"Red, green, or both?","topic":"Vision","goal":"Convert an HWC image to CHW and read the first channel across two pixels.","choices":["[1, 2]","[1, 10]","[1, 100]"],"observed":"[1, 10]","expected":"[1, 2]","why":"Reshape reads the existing order. It groups red and green from the first pixel together. Moving the channel axis puts the two red values together.","guard":"Use a patterned test image where every channel is different. A shape check alone misses this bug.","source":"https://numpy.org/doc/stable/reference/generated/numpy.reshape.html","reference":"Reshape","visual":{"title":"Channels by pixel","original":{"expression":"chw[:, 0]","values":[[1,10],[100,2],[20,200]],"note":"The first row mixes red and green."},"corrected":{"expression":"chw[:, 0]","values":[[1,2],[10,20],[100,200]],"note":"Each row tracks one channel across the two pixels."}},"library":"NumPy","path":"04_image_layout.py","original":"import numpy as np\n\nrgb = np.array([[[1, 10, 100],\n                 [2, 20, 200]]])\nchw = rgb.reshape(3, 1, 2)\nprint(chw[0, 0].tolist())","corrected":"import numpy as np\n\nrgb = np.array([[[1, 10, 100],\n                 [2, 20, 200]]])\nchw = rgb.transpose(2, 0, 1)\nprint(chw[0, 0].tolist())"},{"title":"A photo finish","topic":"Precision","goal":"Return the index of the higher original score. The first index is zero.","choices":["1","[0, 1]","0"],"observed":"0","expected":"1","why":"Both scores round to 0.5 in float16. NumPy returns the first index when maxima tie. Casting the rounded values back up cannot recover the lead.","guard":"Keep the original scores at sufficient precision through ranking. Include near-ties in the test set.","source":"https://numpy.org/doc/stable/reference/arrays.scalars.html","reference":"Float16","visual":{"title":"Scores after casting","original":{"expression":"ranked","values":[0.5,0.5],"note":"The gap vanishes and the first index wins."},"corrected":{"expression":"ranked","values":[0.5,0.5001],"note":"The second score is still larger."}},"library":"NumPy","path":"05_ranking.py","original":"import numpy as np\n\nscores = np.array([0.5, 0.5001])\nranked = scores.astype(np.float16)\nprint(ranked.argmax())","corrected":"import numpy as np\n\nscores = np.array([0.5, 0.5001])\nranked = scores.astype(np.float32)\nprint(ranked.argmax())"},{"title":"A threshold of 256","topic":"Precision","goal":"Count all bytes below the mathematical integer 256.","choices":["0","1","2"],"observed":"0","expected":"2","why":"In this operation PyTorch compares in uint8. The scalar 256 wraps to 0, so even the zero fails the test. The original tensor contains two valid bytes.","guard":"Widen before a comparison that requires a larger integer range. A converter that promises PyTorch equivalence must instead reproduce the original behavior.","source":"https://docs.pytorch.org/docs/stable/tensor_attributes.html","reference":"PyTorch promotion","visual":{"title":"Bytes below the threshold","original":{"expression":"x \u003c 256","values":[0,0],"note":"Both comparisons are false. The threshold wrapped."},"corrected":{"expression":"x.to(torch.int32) \u003c 256","values":[1,1],"note":"Both bytes qualify after widening."}},"library":"PyTorch","path":"06_threshold.py","original":"import torch\n\nx = torch.tensor([0, 255], dtype=torch.uint8)\ncount = (x \u003c 256).sum()\nprint(count.item())","corrected":"import torch\n\nx = torch.tensor([0, 255], dtype=torch.uint8)\ncount = (x.to(torch.int32) \u003c 256).sum()\nprint(count.item())"},{"title":"The missing stop token","topic":"LLMs","goal":"Keep the real end token in the training labels. The final two positions are padding and share its ID.","choices":["2","3","1"],"observed":"1","expected":"2","why":"The real end token and the two padding positions all have ID 2. Masking by ID removes three positions, including the one that should teach the model to stop.","guard":"Keep the original position mask before padding. Set only padding labels to the loss ignore index, here −100.","source":"https://huggingface.co/docs/transformers/en/tasks/language_modeling","reference":"Padding and EOS","visual":{"title":"Training labels","original":{"expression":"labels","values":[7,-100,-100,-100],"note":"The end token at position 1 is ignored too."},"corrected":{"expression":"labels","values":[7,2,-100,-100],"note":"The end token survives. Only the padded positions receive −100."}},"library":"PyTorch","path":"07_eos.py","original":"import torch\n\nids = torch.tensor([7, 2, 2, 2])\nkeep = torch.tensor([True, True, False, False])\nlabels = ids.clone()\nlabels[ids == 2] = -100\nprint((labels != -100).sum().item())","corrected":"import torch\n\nids = torch.tensor([7, 2, 2, 2])\nkeep = torch.tensor([True, True, False, False])\nlabels = ids.clone()\nlabels[~keep] = -100\nprint((labels != -100).sum().item())"},{"title":"A perfect language model?","topic":"LLMs","goal":"Score next-token accuracy for a model that simply copies the current token. These are raw predictions.","choices":["0%","100%","25%"],"observed":"100%","expected":"0%","why":"Every prediction equals the token at the same position. Predicting the next token correctly requires matching the following position. This copy model gets all three transitions wrong.","guard":"Compare the first T−1 predictions to the last T−1 labels. Check whether your model already shifts labels internally before computing a loss.","source":"https://huggingface.co/docs/transformers/en/perplexity","reference":"Token shift","visual":{"title":"Which predictions match?","original":{"expression":"hits","values":[1,1,1,1],"note":"Every token matches itself."},"corrected":{"expression":"hits","values":[0,0,0],"note":"The next-token targets expose three misses."}},"library":"PyTorch","path":"08_token_shift.py","original":"import torch\n\ntokens = torch.tensor([3, 7, 9, 2])\npred = tokens.clone()\nhits = pred == tokens\nprint(f\"{hits.float().mean().item():.0%}\")","corrected":"import torch\n\ntokens = torch.tensor([3, 7, 9, 2])\npred = tokens.clone()\nhits = pred[:-1] == tokens[1:]\nprint(f\"{hits.float().mean().item():.0%}\")"},{"title":"Yesterday’s weights","topic":"Training","goal":"Keep a snapshot of a parameter before an in-place update.","choices":["0.0","7.0","None"],"observed":"0.0","expected":"7.0","why":"detach() stops gradient tracking but shares the tensor’s storage. When the update writes zero to the parameter, the snapshot sees that same zero.","guard":"Clone the detached value when you need an independent copy. Test the snapshot after a real in-place update.","source":"https://docs.pytorch.org/docs/stable/generated/torch.Tensor.detach.html","reference":"Detach","visual":{"title":"Live and saved weights","original":{"expression":"[w.item(), saved.item()]","values":[0.0,0.0],"note":"Both values change together."},"corrected":{"expression":"[w.item(), saved.item()]","values":[0.0,7.0],"note":"The saved value stays at seven."}},"library":"PyTorch","path":"09_snapshot.py","original":"import torch\n\nw = torch.tensor([7.], requires_grad=True)\nsaved = w.detach()\nwith torch.no_grad():\n    w.zero_()\nprint(saved.item())","corrected":"import torch\n\nw = torch.tensor([7.], requires_grad=True)\nsaved = w.detach().clone()\nwith torch.no_grad():\n    w.zero_()\nprint(saved.item())"},{"title":"The inference switch","topic":"Inference","goal":"Evaluate using BatchNorm’s initial running mean of 0 and variance of 1. Round to one decimal place.","choices":["2.0","-1.0","0.0"],"observed":"-1.0","expected":"2.0","why":"A new BatchNorm layer starts in training mode. It normalizes the first sample using this batch’s mean of 4 and standard deviation of 2. Disabling gradients leaves training mode unchanged.","guard":"Call eval() before inference when you want stored statistics. Use no_grad() independently to avoid building a gradient graph.","source":"https://docs.pytorch.org/docs/stable/generated/torch.nn.BatchNorm1d.html","reference":"BatchNorm","visual":{"title":"Normalized outputs","original":{"expression":"y[:, 0]","values":[-1.0,1.0],"note":"Batch statistics center the outputs around zero."},"corrected":{"expression":"y[:, 0]","values":[2.0,6.0],"note":"The initial running statistics preserve the values to four decimals."}},"library":"PyTorch","path":"10_batch_norm.py","original":"import torch\n\nbn = torch.nn.BatchNorm1d(1)\nx = torch.tensor([[2.], [6.]])\nwith torch.no_grad():\n    y = bn(x)\nprint(round(y[0, 0].item(), 1))","corrected":"import torch\n\nbn = torch.nn.BatchNorm1d(1)\nx = torch.tensor([[2.], [6.]])\nbn.eval()\nwith torch.no_grad():\n    y = bn(x)\nprint(round(y[0, 0].item(), 1))"},{"title":"Whose probability is it?","topic":"Inference","goal":"Compute each sample’s probability distribution over three classes. Report the first row’s sum.","choices":["1.5","1.0","0.5"],"observed":"1.5","expected":"1.0","why":"Dimension zero runs down the two samples. Each class assigns half its mass to each sample. Three halves in a row add up to 1.5.","guard":"Normalize along the class axis. Check that each sample sums to one, using an unequal number of samples and classes.","source":"https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.softmax.html","reference":"Softmax","visual":{"title":"Class probabilities","original":{"expression":"p","values":[[0.5,0.5,0.5],[0.5,0.5,0.5]],"note":"Each column sums to one."},"corrected":{"expression":"p","values":[[0.3333,0.3333,0.3333],[0.3333,0.3333,0.3333]],"note":"Each sample gets a row that sums to one before rounding."}},"library":"PyTorch","path":"11_softmax.py","original":"import torch\n\nlogits = torch.zeros(2, 3)\np = torch.softmax(logits, dim=0)\nprint(round(p[0].sum().item(), 1))","corrected":"import torch\n\nlogits = torch.zeros(2, 3)\np = torch.softmax(logits, dim=-1)\nprint(round(p[0].sum().item(), 1))"},{"title":"Attention to padding","topic":"LLMs","goal":"Average the two real values with equal attention. The last key is padding.","choices":["4.0","35.7","99.0"],"observed":"99.0","expected":"4.0","why":"The boolean mask passed to scaled_dot_product_attention uses True for positions that may participate. The code lets only the padded value through. The zero logits otherwise give all allowed keys equal weight.","guard":"Convert padding flags to an allow mask when calling this API. Use a conspicuous padding value in tests so a reversed mask stands out.","source":"https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html","reference":"Attention","visual":{"title":"Keys allowed to participate","original":{"expression":"pad","values":[[0,0,1]],"note":"Only the padding key passes."},"corrected":{"expression":"~pad","values":[[1,1,0]],"note":"The first two keys share the attention."}},"library":"PyTorch","path":"12_attention.py","original":"import torch\nimport torch.nn.functional as F\n\nq = torch.zeros(1, 1, 1, 1)\nk = torch.zeros(1, 1, 3, 1)\nv = torch.tensor([2., 6., 99.]).view_as(k)\npad = torch.tensor([[False, False, True]])\ny = F.scaled_dot_product_attention(\n    q, k, v, attn_mask=pad\n)\nprint(round(y.item(), 1))","corrected":"import torch\nimport torch.nn.functional as F\n\nq = torch.zeros(1, 1, 1, 1)\nk = torch.zeros(1, 1, 3, 1)\nv = torch.tensor([2., 6., 99.]).view_as(k)\npad = torch.tensor([[False, False, True]])\ny = F.scaled_dot_product_attention(\n    q, k, v, attn_mask=~pad\n)\nprint(round(y.item(), 1))"},{"title":"Three votes, two counts","topic":"Evaluation","goal":"Count every vote for each class. Class 1 received two votes.","choices":["2","3","1"],"observed":"2","expected":"3","why":"Advanced indexing reads both copies of bin 1 before writing either update. Both writes store 1. The three votes become two counts.","guard":"Use add.at for repeated indices. Check that the total equals the number of votes.","source":"https://numpy.org/doc/stable/reference/generated/numpy.ufunc.at.html","reference":"Unbuffered updates","visual":{"title":"Class histogram","original":{"expression":"counts","values":[0,1,1],"note":"The repeated vote for class 1 is lost."},"corrected":{"expression":"counts","values":[0,2,1],"note":"The middle bin gets both votes."}},"library":"NumPy","path":"13_histogram.py","original":"import numpy as np\n\ncounts = np.zeros(3, dtype=int)\nvotes = [1, 1, 2]\ncounts[votes] += 1\nprint(counts.sum())","corrected":"import numpy as np\n\ncounts = np.zeros(3, dtype=int)\nvotes = [1, 1, 2]\nnp.add.at(counts, votes, 1)\nprint(counts.sum())"},{"title":"The edit that disappeared","topic":"Vision","goal":"Set channel 0 to zero in the first and third pixels. Report the first channel’s sum.","choices":["3","0","9"],"observed":"9","expected":"3","why":"Selecting rows by a list makes a copy. The second set of brackets edits that temporary array. The source still holds 2, 3 and 4.","guard":"Assign to rows and columns in one indexing operation. Test both selected and untouched pixels.","source":"https://numpy.org/doc/stable/user/basics.copies.html","reference":"Views and copies","visual":{"title":"Pixels by channel","original":{"expression":"x","values":[[2,1],[3,1],[4,1]],"note":"The source keeps its original first column."},"corrected":{"expression":"x","values":[[0,1],[3,1],[0,1]],"note":"Pixels 0 and 2 change in the source."}},"library":"NumPy","path":"14_pixel_write.py","original":"import numpy as np\n\nx = np.array([[2, 1], [3, 1], [4, 1]])\nrows = [0, 2]\nx[rows][:, 0] = 0\nprint(x[:, 0].sum())","corrected":"import numpy as np\n\nx = np.array([[2, 1], [3, 1], [4, 1]])\nrows = [0, 2]\nx[rows, 0] = 0\nprint(x[:, 0].sum())"},{"title":"Which way is the edge?","topic":"Vision","goal":"Measure the signed brightness change from a light pixel to a darker one.","choices":["-7","249","7"],"observed":"249","expected":"-7","why":"Both pixels are unsigned bytes. Subtraction keeps that type, so a difference of −7 wraps to 249.","guard":"Convert to a signed type before taking the difference. Include a darkening edge in the test image.","source":"https://numpy.org/doc/stable/reference/generated/numpy.diff.html","reference":"Discrete differences","visual":{"title":"Brightness change","original":{"expression":"edge","values":[249],"note":"The wrapped value suggests a brightening."},"corrected":{"expression":"edge","values":[-7],"note":"The minus sign preserves the edge direction."}},"library":"NumPy","path":"15_edges.py","original":"import numpy as np\n\npixels = np.array([10, 3], dtype=np.uint8)\nedge = np.diff(pixels)\nprint(edge[0])","corrected":"import numpy as np\n\npixels = np.array([10, 3], dtype=np.uint8)\nedge = np.diff(pixels.astype(np.int16))\nprint(edge[0])"},{"title":"A test set that moves the baseline","topic":"Evaluation","goal":"Center a new reading using only the training set.","choices":["8.0","6.0","0.0"],"observed":"6.0","expected":"8.0","why":"Including the test value raises the fitted mean from 2 to 4. The held-out reading changes its own baseline.","guard":"Fit transforms on training data. Changing a test example should leave every fitted statistic unchanged.","source":"https://scikit-learn.org/stable/common_pitfalls.html","reference":"Data leakage","visual":{"title":"Mean and centered reading","original":{"expression":"[center, test[0] - center]","values":[4.0,6.0],"note":"The test sample pulls the center up to 4."},"corrected":{"expression":"[center, test[0] - center]","values":[2.0,8.0],"note":"The center stays at the training mean of 2."}},"library":"NumPy","path":"16_centering.py","original":"import numpy as np\n\ntrain = np.array([1., 2., 3.])\ntest = np.array([10.])\ncenter = np.r_[train, test].mean()\nprint((test - center)[0])","corrected":"import numpy as np\n\ntrain = np.array([1., 2., 3.])\ntest = np.array([10.])\ncenter = train.mean()\nprint((test - center)[0])"},{"title":"The invisible class","topic":"Evaluation","goal":"Report balanced accuracy. Each class should have equal influence.","choices":["75%","50%","25%"],"observed":"75%","expected":"50%","why":"Predicting zero every time gets three examples right but misses the entire minority class. The two class recalls are 100% and 0%.","guard":"Report per-class recall alongside its average. Decide how to handle missing classes before evaluating.","source":"https://scikit-learn.org/stable/modules/generated/sklearn.metrics.balanced_accuracy_score.html","reference":"Balanced accuracy","visual":{"title":"Values going into the mean","original":{"expression":"hits","values":[1,1,1,0],"note":"Each correct majority example contributes a vote."},"corrected":{"expression":"recalls","values":[1.0,0.0],"note":"Each class contributes a single recall value."}},"library":"NumPy","path":"17_recall.py","original":"import numpy as np\n\ny = np.array([0, 0, 0, 1])\npred = np.zeros_like(y)\nhits = y == pred\nscore = hits.mean()\nprint(f\"{score:.0%}\")","corrected":"import numpy as np\n\ny = np.array([0, 0, 0, 1])\npred = np.zeros_like(y)\nhits = y == pred\nrecalls = [hits[y == k].mean() for k in (0, 1)]\nscore = np.mean(recalls)\nprint(f\"{score:.0%}\")"},{"title":"A gradient from yesterday","topic":"Training","goal":"Measure only the second loss gradient with respect to w. The two measurements are independent.","choices":["4.0","7.0","3.0"],"observed":"7.0","expected":"3.0","why":"The first derivative is 2w, which gives 4. The next backward pass adds 3 to the existing gradient buffer.","guard":"Clear the gradient between independent measurements. Keep it only for deliberate accumulation.","source":"https://docs.pytorch.org/docs/stable/generated/torch.autograd.backward.html","reference":"Backward","visual":{"title":"Gradient before and after backward","original":{"expression":"[before, w.grad.item()]","values":[4.0,7.0],"note":"The old gradient survives and the second adds 3."},"corrected":{"expression":"[before, w.grad.item()]","values":[0.0,3.0],"note":"Clearing the buffer isolates the second gradient."}},"library":"PyTorch","path":"18_grad_reset.py","original":"import torch\n\nw = torch.tensor(2., requires_grad=True)\n(w ** 2).backward()\nbefore = 0. if w.grad is None else w.grad.item()\n(3 * w).backward()\nprint(w.grad.item())","corrected":"import torch\n\nw = torch.tensor(2., requires_grad=True)\n(w ** 2).backward()\nw.grad = None\nbefore = 0. if w.grad is None else w.grad.item()\n(3 * w).backward()\nprint(w.grad.item())"},{"title":"When padding wins","topic":"LLMs","goal":"Take the maximum over two real token scores. The last position is padding.","choices":["-1.0","-3.0","0.0"],"observed":"0.0","expected":"-1.0","why":"Multiplying the last score by zero leaves a new contender. Zero outranks both real scores, which are negative.","guard":"Fill excluded scores with negative infinity before a maximum. Define a separate policy for all-padding rows.","source":"https://docs.pytorch.org/docs/stable/generated/torch.Tensor.masked_fill.html","reference":"Masked fill","visual":{"title":"Contenders for the maximum","original":{"expression":"valid","values":[-3.0,-1.0,0.0],"note":"The padding slot at zero wins."},"corrected":{"expression":"valid","values":[-3.0,-1.0,"-inf"],"note":"Negative infinity excludes the last slot."}},"library":"PyTorch","path":"19_masked_max.py","original":"import torch\n\ns = torch.tensor([-3., -1., 7.])\nkeep = torch.tensor([True, True, False])\nvalid = s * keep\nprint(valid.max().item())","corrected":"import torch\n\ns = torch.tensor([-3., -1., 7.])\nkeep = torch.tensor([True, True, False])\nvalid = s.masked_fill(~keep, -torch.inf)\nprint(valid.max().item())"},{"title":"A threshold in the wrong units","topic":"Inference","goal":"Count predictions with sigmoid probability at least 0.5. The model returns raw logits.","choices":["1","2","3"],"observed":"1","expected":"2","why":"A logit of zero maps to a probability of 0.5. The logit 0.2 already qualifies, but a threshold of 0.5 on the raw outputs rejects it.","guard":"Name the units of every threshold. Check a logit just above zero and one just below it.","source":"https://docs.pytorch.org/docs/stable/generated/torch.sigmoid.html","reference":"Sigmoid","visual":{"title":"Positive predictions","original":{"expression":"positive","values":[0,0,1],"note":"The middle sample misses the threshold."},"corrected":{"expression":"positive","values":[0,1,1],"note":"The middle and last samples cross the probability cutoff."}},"library":"PyTorch","path":"20_logits.py","original":"import torch\n\nz = torch.tensor([-1., 0.2, 1.])\npositive = z >= 0.5\nprint(positive.sum().item())","corrected":"import torch\n\nz = torch.tensor([-1., 0.2, 1.])\npositive = z.sigmoid() >= 0.5\nprint(positive.sum().item())"},{"title":"The second softmax","topic":"Training","goal":"Compute cross-entropy from the raw model scores for the correct class, class 0.","choices":["0.127","0.693","0.383"],"observed":"0.383","expected":"0.127","why":"CrossEntropyLoss applies log-softmax internally. Feeding in probabilities compresses a two-point logit gap to about 0.762 before that step. The correct class pays a larger loss.","guard":"Pass raw logits to this loss. Check a two-class example by taking the negative log of the correct class probability.","source":"https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html","reference":"Cross entropy","visual":{"title":"Probabilities used by the loss","original":{"expression":"x.softmax(dim=1)[0]","values":[0.6817,0.3183],"note":"The extra softmax weakens class 0."},"corrected":{"expression":"x.softmax(dim=1)[0]","values":[0.8808,0.1192],"note":"The loss sees the full logit gap."}},"library":"PyTorch","path":"21_two_softmaxes.py","original":"import torch\n\nlogits = torch.tensor([[2., 0.]])\ny = torch.tensor([0])\nx = logits.softmax(dim=1)\nloss = torch.nn.CrossEntropyLoss()(x, y)\nprint(round(loss.item(), 3))","corrected":"import torch\n\nlogits = torch.tensor([[2., 0.]])\ny = torch.tensor([0])\nx = logits\nloss = torch.nn.CrossEntropyLoss()(x, y)\nprint(round(loss.item(), 3))"},{"title":"The diluted embedding","topic":"Retrieval","goal":"Average the two real token values. Both zero positions are padding.","choices":["4.0","2.0","8.0"],"observed":"2.0","expected":"4.0","why":"The padding contributes nothing to the sum, yet it doubles the divisor from two to four. The pooled value shrinks by half.","guard":"Use the valid-token count as the divisor. Appending padding should leave the pooled vector unchanged.","source":"https://docs.pytorch.org/docs/stable/generated/torch.mean.html","reference":"Tensor mean","visual":{"title":"Tokens in the divisor","original":{"expression":"x","values":[2.0,6.0,0.0,0.0],"note":"Four entries count toward the mean."},"corrected":{"expression":"x[keep]","values":[2.0,6.0],"note":"Only the two real tokens count."}},"library":"PyTorch","path":"22_mean_pool.py","original":"import torch\n\nx = torch.tensor([2., 6., 0., 0.])\nkeep = torch.tensor([1, 1, 0, 0]).bool()\npooled = x.mean()\nprint(pooled.item())","corrected":"import torch\n\nx = torch.tensor([2., 6., 0., 0.])\nkeep = torch.tensor([1, 1, 0, 0]).bool()\nassert keep.any()\npooled = x[keep].mean()\nprint(pooled.item())"},{"title":"An ignored label still counts","topic":"LLMs","goal":"Report the mean negative log-likelihood over valid targets. The final target is ignored.","choices":["0.347","0.693","1.386"],"observed":"0.347","expected":"0.693","why":"The unreduced loss puts a zero in the ignored slot. A plain mean includes that slot in its divisor. The built-in mean excludes the ignored target.","guard":"Use the loss’s own mean reduction for this unweighted batch. Test that extra ignored labels leave the loss unchanged.","source":"https://docs.pytorch.org/docs/stable/generated/torch.nn.NLLLoss.html","reference":"Negative log-likelihood","visual":{"title":"Slots in the loss mean","original":{"expression":"loss_fn(p, y)","values":[0.6931,0.0],"note":"The ignored slot contributes a zero and counts in the mean."},"corrected":{"expression":"-p[y != -100, y[y != -100]]","values":[0.6931],"note":"The valid target alone determines the loss."}},"library":"PyTorch","path":"23_ignore_index.py","original":"import torch\n\np = torch.full((2, 2), 0.5).log()\ny = torch.tensor([1, -100])\nloss_fn = torch.nn.NLLLoss(reduction=\"none\")\nloss = loss_fn(p, y).mean()\nprint(round(loss.item(), 3))","corrected":"import torch\n\np = torch.full((2, 2), 0.5).log()\ny = torch.tensor([1, -100])\nloss_fn = torch.nn.NLLLoss(reduction=\"mean\")\nloss = loss_fn(p, y).mean()\nprint(round(loss.item(), 3))"},{"title":"The moving teacher","topic":"Training","goal":"Train only the student. Measure whether the teacher received a gradient.","choices":["None","0.0","4.0"],"observed":"4.0","expected":"None","why":"The loss connects to both scalars. Its derivative with respect to the teacher is twice the difference between 3 and 1. A fixed target should have no gradient path.","guard":"Detach a fixed target. In a fresh step, verify the teacher gradient stays None while the student gradient exists.","source":"https://docs.pytorch.org/docs/stable/generated/torch.Tensor.detach.html","reference":"Detach","visual":{"title":"Gradients present for teacher and student","original":{"expression":"[t.grad is not None, s.grad is not None]","values":[1,1],"note":"Both the teacher and student receive gradients."},"corrected":{"expression":"[t.grad is not None, s.grad is not None]","values":[0,1],"note":"Only the student receives a gradient."}},"library":"PyTorch","path":"24_teacher.py","original":"import torch\n\nt = torch.tensor(3., requires_grad=True)\ns = torch.tensor(1., requires_grad=True)\ntarget = t\n((s - target) ** 2).backward()\ng = t.grad\nprint(None if g is None else g.item())","corrected":"import torch\n\nt = torch.tensor(3., requires_grad=True)\ns = torch.tensor(1., requires_grad=True)\ntarget = t.detach()\n((s - target) ** 2).backward()\ng = t.grad\nprint(None if g is None else g.item())"},{"title":"The last token moved","topic":"LLMs","goal":"Read the last real token from a left-padded sequence. Zero marks padding.","choices":["9","0","7"],"observed":"0","expected":"9","why":"There are two real tokens, but they occupy indices 2 and 3. Subtracting one from the count points to index 1. Reversing the mask finds the last valid position even with left padding.","guard":"Use positions to find the last token. Test left padding, right padding and an empty sequence.","source":"https://docs.pytorch.org/docs/stable/generated/torch.argmax.html","reference":"Argmax","visual":{"title":"Selected token position","original":{"expression":"torch.arange(len(ids)) == last","values":[0,1,0,0],"note":"Index 1 holds padding."},"corrected":{"expression":"torch.arange(len(ids)) == last","values":[0,0,0,1],"note":"Index 3 contains the final real token."}},"library":"PyTorch","path":"25_left_pad.py","original":"import torch\n\nids = torch.tensor([0, 0, 7, 9])\nmask = (ids != 0).long()\nlast = mask.sum() - 1\nprint(ids[last].item())","corrected":"import torch\n\nids = torch.tensor([0, 0, 7, 9])\nmask = (ids != 0).long()\nassert mask.any()\nlast = len(ids) - 1 - mask.flip(0).argmax()\nprint(ids[last].item())"},{"title":"Rank or document ID?","topic":"Retrieval","goal":"Return the zero-based descending rank of document 0. Scores are distinct.","choices":["2","0","1"],"observed":"1","expected":"2","why":"The sorted order gives a document ID at each rank. Its first entry names the winner, document 1. Document 0 is last, at rank 2.","guard":"Invert the permutation to get a rank for each document. Check that ranks[order] counts upward from zero.","source":"https://numpy.org/doc/stable/reference/generated/numpy.argsort.html","reference":"Argsort","visual":{"title":"What each position means","original":{"expression":"ranks","values":[1,2,0],"note":"Each entry names a document in sorted order."},"corrected":{"expression":"ranks","values":[2,0,1],"note":"Each entry gives the rank of that document."}},"library":"NumPy","path":"26_rank_inverse.py","original":"import numpy as np\n\nscores = np.array([10., 40., 20.])\norder = np.argsort(-scores)\nranks = order\nprint(ranks[0])","corrected":"import numpy as np\n\nscores = np.array([10., 40., 20.])\norder = np.argsort(-scores)\nranks = np.argsort(order)\nprint(ranks[0])"},{"title":"Two middle values","topic":"Evaluation","goal":"Report the midpoint of the two middle latencies for this even-sized batch.","choices":["2.0","5.0","8.0"],"observed":"2.0","expected":"5.0","why":"For an even number of values, torch.median returns the lower middle element. The two middle values are 2 and 8, whose midpoint is 5.","guard":"Specify the interpolation rule. Use the 0.5 quantile with linear interpolation when the goal is the midpoint.","source":"https://docs.pytorch.org/docs/stable/generated/torch.median.html","reference":"Median","visual":{"title":"Values used for the median","original":{"expression":"mid","values":2.0,"note":"Only the lower middle latency contributes."},"corrected":{"expression":"ms.sort().values[1:3]","values":[2.0,8.0],"note":"Both central values contribute equally."}},"library":"PyTorch","path":"27_median.py","original":"import torch\n\nms = torch.tensor([1., 2., 8., 9.])\nmid = ms.median()\nprint(mid.item())","corrected":"import torch\n\nms = torch.tensor([1., 2., 8., 9.])\nmid = ms.quantile(0.5, interpolation=\"linear\")\nprint(mid.item())"},{"title":"Two crops per image","topic":"Vision","goal":"Label two adjacent crops of each image. The crop order is A, A, B, B.","choices":["2","4","0"],"observed":"2","expected":"4","why":"Repeating the whole label vector produces A, B, A, B. Only the first and last positions match the crop order.","guard":"Repeat each label consecutively for grouped crops. Test the output against source IDs after augmentation.","source":"https://docs.pytorch.org/docs/stable/generated/torch.repeat_interleave.html","reference":"Repeat interleave","visual":{"title":"Labels in crop order","original":{"expression":"labels","values":[0,1,0,1],"note":"The labels alternate across crops."},"corrected":{"expression":"labels","values":[0,0,1,1],"note":"Two adjacent crops now get the same label."}},"library":"PyTorch","path":"28_augment.py","original":"import torch\n\ny = torch.tensor([0, 1])\ncrops = torch.tensor([0, 0, 1, 1])\nlabels = y.repeat(2)\nprint((labels == crops).sum().item())","corrected":"import torch\n\ny = torch.tensor([0, 1])\ncrops = torch.tensor([0, 0, 1, 1])\nlabels = y.repeat_interleave(2)\nprint((labels == crops).sum().item())"},{"title":"A one-way label swap","topic":"Vision","goal":"Swap binary segmentation labels 0 and 1. Count foreground pixels after the swap.","choices":["2","3","0"],"observed":"0","expected":"2","why":"The first replacement converts both zeros to ones. The second pass sees three ones and clears all of them. It cannot distinguish newly written values from original ones.","guard":"Compute both branches from the original mask. Swapping labels twice should reproduce the input.","source":"https://numpy.org/doc/stable/reference/generated/numpy.where.html","reference":"Where","visual":{"title":"Labels after swapping","original":{"expression":"mask","values":[0,0,0],"note":"The second replacement clears all pixels."},"corrected":{"expression":"mask","values":[1,0,1],"note":"Each output is computed from its original label."}},"library":"NumPy","path":"29_swap.py","original":"import numpy as np\n\nmask = np.array([0, 1, 0])\nmask[mask == 0] = 1\nmask[mask == 1] = 0\nprint(mask.sum())","corrected":"import numpy as np\n\nmask = np.array([0, 1, 0])\nmask = np.where(mask == 0, 1, 0)\nprint(mask.sum())"},{"title":"A glimpse of the future","topic":"LLMs","goal":"Build a causal allow mask for three tokens. Count how many keys the first query can see, including itself.","choices":["3","2","1"],"observed":"2","expected":"1","why":"A diagonal offset of one keeps the first superdiagonal. The first query can read token 1, and the second can read token 2. Both can peek at a future token.","guard":"Check every row against the rule key index ≤ query index. With no cached prefix, row i must allow exactly i + 1 keys.","source":"https://docs.pytorch.org/docs/stable/generated/torch.tril.html","reference":"Lower triangle","visual":{"title":"Tokens each query can see","original":{"expression":"allowed","values":[[1,1,0],[1,1,1],[1,1,1]],"note":"Two cells above the diagonal leak a future token."},"corrected":{"expression":"allowed","values":[[1,0,0],[1,1,0],[1,1,1]],"note":"The rightmost allowed cell in every row sits on the diagonal."}},"library":"PyTorch","path":"30_causal.py","original":"import torch\n\ngrid = torch.ones(3, 3, dtype=torch.bool)\nallowed = torch.tril(grid, diagonal=1)\nprint(allowed[0].sum().item())","corrected":"import torch\n\ngrid = torch.ones(3, 3, dtype=torch.bool)\nallowed = torch.tril(grid, diagonal=0)\nprint(allowed[0].sum().item())"}]</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const cases=JSON.parse($('data').textContent), total=cases.length, key='silently-wrong-v1';
+const symbols={
+  grid:'<path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/>',
+  copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/>',
+  arrow:'<path d="M4 12h16m-7-7 7 7-7 7"/>', back:'<path d="M20 12H4m7-7-7 7 7 7"/>',
+  link:'<path d="M6 18 18 6M7 6h11v11"/>',check:'<path d="m4 12 5 5L20 6"/>',
+  x:'<path d="m5 5 14 14M19 5 5 19"/>', save:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
+  reset:'<path d="M3 4v6h6M4 9a8.5 8.5 0 1 1 .6 7"/>'
+};
+const icon=(name,size=17)=>`<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">${symbols[name]}</svg>`;
+const pixels=['00100000100', '00010001000', '00011111000', '10111111101', '01100101110', '01100100110', '11111111111', '01111011110', '10111011101', '00011011000'];
+$('face').innerHTML='<svg aria-hidden="true" width="38" height="36" viewBox="0 0 11 10" fill="#393ee9">'+pixels.map((r,y)=>[...r].map((b,x)=>b==='1'?`<rect x="${x}" y="${y}" width="1.04" height="1.04"/>`:'').join('')).join('')+'</svg>';
+$('browse').innerHTML=icon('grid')+'<span class="wide">All cases</span>';
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const pad=n=>String(n).padStart(2,'0');
+let answers={}, at=0, fix=false, ended=false, timer;
+function note(msg){$('notice').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('notice').textContent='',3000);}
+function readSaved(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(key)||'{}');
+    for(const [i,value] of Object.entries(saved.answers||{})){
+      if(Object.hasOwn(cases,i) && cases[i]?.choices?.includes(value))answers[i]=value;
+    }
+    if(Number.isInteger(saved.at)&&cases[saved.at])at=saved.at;
+    ended=!!saved.ended && Object.keys(answers).length===total;
+  }catch(e){/* Storage is optional, including on file URLs. */}
+}
+function save(){try{localStorage.setItem(key,JSON.stringify({answers,at,ended}));}catch(e){}}
+function points(){return cases.filter((c,i)=>answers[i]===c.observed).length}
+function status(i){return !Object.hasOwn(answers,i)?'':answers[i]===cases[i].observed?'hit':'miss'}
+function track(){return '<div class="track" aria-hidden="true">'+cases.map((c,i)=>`<span class="step ${i===at&&!ended?'current':''} ${status(i)}"></span>`).join('')+'</div>'}
+function syntax(line){
+  const token=/("[^"]*"|'[^']*'|\b(?:import|as|with|assert|and|True|False|None)\b|\b\d+(?:\.\d*)?|\b\w+(?=\())/g;
+  return line.split(token).map((s,i)=>{
+    if(i%2===0)return esc(s);
+    let t=/^["']/.test(s)?'str':/^\d|True|False|None/.test(s)?'lit':/^(import|as|with|assert|and)$/.test(s)?'kw':'func';
+    return `<span class="${t}">${esc(s)}</span>`;
+  }).join('');
+}
+function editor(){
+  const c=cases[at], answered=!!status(at), lines=(fix?c.corrected:c.original).split('\n');
+  const code=lines.map((l,i)=>`<span class="line ${fix&&!c.original.split('\n').includes(l)?'plus':''}" data-i="${i+1}">${syntax(l)||' '}</span>`).join('');
+  return `<div class="bar"><span class="filename"><i></i>${esc(c.path)}</span><button data-act="copy">${icon('copy',15)}Copy</button></div>
+    <pre tabindex="0"><code>${code}</code></pre>
+    <div class="barTail"><span>${c.library.toUpperCase()} / CPU</span>
+    ${answered?`<div class="tabs"><button data-act="original" aria-pressed="${!fix}" class="${!fix?'active':''}">Original</button><button data-act="fix" aria-pressed="${fix}" class="${fix?'active':''}">Fixed code</button></div>`:'<span>PYTHON</span>'}</div>`;
+}
+// Visuals are produced from the Python snippets and verified during tests.
+function valuePane(label, data, side){
+ const v=data.values;
+ const rows=!Array.isArray(v)?[[v]]:Array.isArray(v[0])?v:[v];
+ const cols=rows[0].length;
+ const text=val=>val===null?'None':val==='-inf'?'−∞':String(val);
+ const long=rows.flat().some(val=>text(val).length>=5);
+ const dim=Array.isArray(v)?(Array.isArray(v[0])?rows.length+' × '+cols:cols+' values'):'Scalar';
+ const accessible=rows.map(row=>row.map(text).join(', ')).join(' / ');
+ return `<button class="pane" aria-pressed="${side===(fix?'corrected':'original')}" data-side="${side}" aria-label="${label}, ${dim}, ${esc(accessible)}">
+ <span class="paneTop">${label}<small>${dim}</small></span>
+ <span class="cells ${long?'decimals':''}" style="--cols:${cols}">${rows.flat().map(t=>`<span class="cell ${t===0?'zero':t<0||t==='-inf'?'negative':''}">${esc(text(t))}</span>`).join('')}</span></button>`;
+}
+function inspect(c){
+ const v=c.visual;
+ const active=fix?v.corrected:v.original;
+ return `<h3>${esc(v.title)}</h3>
+ <div class="compare">${valuePane('Original',v.original,'original')}${valuePane('Fixed',v.corrected,'corrected')}</div>
+ <p aria-live="polite" class="valueNote">${esc(active.note)}</p>
+ <details class="formula"><summary>Show the calculation</summary><code>${esc(active.expression)}</code><p>Values rounded to four decimal places. Boolean values appear as 1 or 0.</p></details>`;
+}
+function switchCode(toFix,fromPane){
+ fix=toFix;
+ $('editor').innerHTML=editor();
+ $('inspector').innerHTML=inspect(cases[at]);
+ document.querySelector(fromPane?'.pane[aria-pressed="true"]':'.tabs .active').focus({preventScroll:true});
+}
+function filterCases(){
+ const filter=$('topic').value;
+ const items=[...document.querySelectorAll('[data-case]')];
+ for(const item of items){
+  const i=Number(item.dataset.case);
+  item.hidden=!(filter==='all'||cases[i].topic===filter||(filter==='missed'&&status(i)==='miss')||(filter==='open'&&!status(i)));
+ }
+ $('empty').hidden=items.some(el=>!el.hidden);
+}
+
+function ask(c){
+  return `<h2>What does this print?</h2><p class="sub">Choose the actual output. <span class="wide">Use A, B or C.</span></p>
+   <div class="answers">${c.choices.map((v,j)=>`<button class="choice" data-pick="${j}"><span class="key">${'ABC'[j]}</span>${esc(v)}</button>`).join('')}</div>`;
+}
+function reveal(c){
+  const good=status(at)==='hit', complete=Object.keys(answers).length===total;
+  return `<div class="badge ${good?'':'no'}">${icon(good?'check':'x',15)}${good?'Correct':'You picked '+esc(answers[at])}</div>
+   <div class="outputs"><span>Original<b>${esc(c.observed)}</b></span>${icon('arrow')}<span>Fixed<b>${esc(c.expected)}</b></span></div>
+   <p class="explain">${esc(c.why)}</p><p class="guard">${esc(c.guard)}</p>
+   <a class="textLink" href="${esc(c.source)}" target="_blank" rel="noopener noreferrer">Read the docs</a>
+   <button class="cta" data-act="next">${complete?'See your score':'Next case'}</button>`;
+}
+function render(move=true){
+  const c=cases[at], n=Object.keys(answers).length;
+  document.querySelector('.nav').hidden=false;
+  $('score').textContent=points()+' / '+total;
+  if(ended){
+    $('app').innerHTML=`<section class="final question"><div class="eyebrow">SILENTLY WRONG / ROUND COMPLETE</div>
+      <h1 tabindex="-1">${points()} / ${total}</h1><h2>${points()===total?'Every trap spotted.':'You found '+points()+' of the traps.'}</h2>
+      ${track()}<p>Review the explanations or challenge a friend to beat your score.</p>
+      <button class="cta" data-act="scorecard">${icon('save')} Save score card</button>
+      <div class="tools"><button data-act="review">Review cases</button><button data-act="restart">${icon('reset')}Play again</button></div></section>`;
+  }else{
+    $('app').innerHTML=`
+      <div class="meta"><div class="ident"><span class="num">CASE ${pad(at+1)} / ${pad(total)}</span>${esc(c.topic)}</div>${track()}</div>
+      <h1 tabindex="-1">${esc(c.title)}</h1><p class="lede">${esc(c.goal)}</p>
+      <div class="grid"><div class="stack"><section class="editor" id="editor" aria-label="Python code">${editor()}</section>
+      ${status(at)?`<section class="inspector" id="inspector" aria-label="Compare intermediate values">${inspect(c)}</section>`:''}</div>
+      <section class="question" aria-live="polite">${status(at)?reveal(c):ask(c)}</section></div>
+      <div class="controls"><div class="tools"><button data-act="card">${icon('save')}Save puzzle</button>
+        ${location.protocol==='https:'?`<button data-act="link">Copy link</button>`:''}
+        <button data-act="restart">${icon('reset')}Restart</button></div>
+        <div class="tools"><button data-act="previous" ${at===0?'disabled':''}>Previous</button>
+        ${!status(at)&&n<total-1?`<button data-act="skip">Skip</button>`:''}</div></div>`;
+  }
+  save();
+  if(move){window.scrollTo(0,0);document.querySelector('h1').focus({preventScroll:true})}
+}
+function library(){
+  $('library').innerHTML=`<div class="dialogTop"><h2>All cases</h2><button aria-label="Close" data-act="close">${icon('x',23)}</button></div>
+    <label class="chooser">Filter<select id="topic"><option value="all">All topics</option><option value="open">Unanswered</option><option value="missed">Missed</option>${[...new Set(cases.map(c=>c.topic))].sort().map(t=>`<option>${esc(t)}</option>`).join('')}</select></label>
+    <p id="empty" hidden>No cases match this filter.</p>
+    <div class="items">${cases.map((c,i)=>`<button data-case="${i}" class="item"><span class="key ${status(i)}">${pad(i+1)}</span>
+    <span>${esc(c.title)}<small>${esc(c.topic)} · ${c.library}${!status(i)?'':status(i)==='hit'?' · Correct':' · Missed'}</small></span></button>`).join('')}</div>`;
+  $('topic').onchange=filterCases;
+  $('library').showModal();$('library').scrollTop=0;
+}
+function go(i){
+  at=i;ended=false;fix=false;
+  if(location.hash.startsWith('#case-')){try{history.replaceState(null,'',location.pathname+location.search)}catch{}}
+  render();
+}
+function next(){
+  for(let j=1;j<=total;j++){
+    const i=(at+j)%total;
+    if(!status(i))return go(i);
+  }
+  ended=true;render();
+}
+function choose(j){
+  if(ended||status(at)||!Number.isInteger(j)||j<0||j>2)return;
+  answers[at]=cases[at].choices[j];
+  fix=true;render(false);
+  const q=document.querySelector('.question');
+  q.setAttribute('tabindex','-1');q.focus({preventScroll:true});
+  if(window.matchMedia('(max-width:870px)').matches){
+    $('inspector').scrollIntoView({block:'start'});
+  }else if(q.getBoundingClientRect().bottom>innerHeight)q.scrollIntoView({block:'nearest'});
+}
+async function copy(asLink=false){
+  const text=asLink?location.origin+location.pathname+'#case-'+(at+1):fix?cases[at].corrected:cases[at].original;
+  const copied=asLink?'Puzzle link copied.':'Python code copied.';
+  try{await navigator.clipboard.writeText(text);note(copied)}
+  catch(e){
+    const area=document.createElement('textarea');area.value=text;
+    document.body.append(area);area.select();
+    let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+    area.remove();note(ok?copied:'Clipboard access unavailable.');
+  }
+}
+// Draw a spoiler-free puzzle or a score sheet. No remote rendering service.
+function card(result){
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  const c=cases[at], W=1200,H=1200, ink='#161828', blue='#393ee9', lime='#d2fc79', paper='#f7f6f0';
+  canvas.width=W;canvas.height=H;
+  function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+  function label(s,x,y,sz,color=ink,mono=false,bold=true,max=1060){
+    ctx.font=(bold?'bold ':'')+sz+'px '+(mono?'monospace':'Arial, sans-serif');
+    ctx.fillStyle=color;ctx.fillText(s,x,y,max);
+  }
+  function face(x,y,d,col){pixels.forEach((r,i)=>[...r].forEach((v,j)=>{if(v==='1')rect(x+j*d,y+i*d,d,d,col)}))}
+  rect(0,0,W,H,paper);rect(0,0,W,16,blue);face(65,64,6,blue);
+  label('Silently Wrong',151,112,44);label(result?'SCORE CARD':'CASE '+pad(at+1)+' / '+pad(total),876,108,28,blue,true);
+  rect(65,159,1070,2,'#cccdc8');
+  if(result){
+    label('How many AI bugs did you catch?',65,266,64);
+    rect(65,323,1070,476,blue);face(838,459,19,lime);
+    label(points()+'/'+total,115,658,216,paper,false,true,662);
+    for(let i=0;i<total;i++){
+      const across=Math.ceil(total/2),dx=1070/across, x=65+i%across*dx,y=825+Math.floor(i/across)*63;
+      rect(x,y,dx-5,57,status(i)==='hit'?lime:'#ffad95');
+      label(pad(i+1),x+(dx-37)/2,y+38,26,ink,true);
+    }
+    label('Your turn. Can you predict the outputs?',65,1020,50);
+  }else{
+    label('What does this print?',65,275,88);
+    const lines=c.original.split('\n');
+    const size=Math.min(35,Math.floor(503/lines.length/1.4),Math.floor(1560/Math.max(...lines.map(l=>l.length))));
+    rect(65,333,1070,550,ink);
+    label(c.path,112,391,25,'#bcbeff',true);
+    label(c.library.toUpperCase(),922,391,25,lime,true);
+    const lineHeight=Math.min(57,Math.floor(427/lines.length));
+    lines.forEach((l,i)=>label(l,112,430+(437-lines.length*lineHeight)/2+lineHeight*(i+.72),size,'#fff',true,false,974));
+    c.choices.forEach((v,i)=>{
+      const x=65+363*i;rect(x,920,344,110,'#e5e5fb');
+      label('ABC'[i],x+26,988,35,blue,true);
+      label(v,x+85,990,40,ink,true,true,240);
+    });
+  }
+  rect(65,1082,1070,2,'#cccdc8');
+  label('Prayag Raj   /   @Prayagxraj',65,1149,29,ink);
+  label('SILENTLY WRONG',859,1148,27,blue,true);
+  canvas.toBlob(blob=>{
+    if(!blob)return note('Could not create the image.');
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download='silently-wrong-'+(result?'score':pad(at+1))+'.png';
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  },'image/png');
+}
+$('browse').onclick=library;
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.hasAttribute('data-side'))return switchCode(b.dataset.side==='corrected',true);
+  if(b.hasAttribute('data-pick'))return choose(Number(b.dataset.pick));
+  if(b.hasAttribute('data-case')){$('library').close();return go(Number(b.dataset.case))}
+  switch(b.dataset.act){
+    case 'close':$('library').close();break;
+    case 'review':library();break;
+    case 'restart':$('reset').showModal();break;
+    case 'cancel':$('reset').close();break;
+    case 'again':$('reset').close();answers={};go(0);break;
+    case 'next':case 'skip':next();break;
+    case 'previous':go(Math.max(0,at-1));break;
+    case 'original':case 'fix':
+      switchCode(b.dataset.act==='fix',false);break;
+    case 'copy':copy();break;
+    case 'link':copy(true);break;
+    case 'card':card(false);break;
+    case 'scorecard':card(true);break;
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.metaKey||e.ctrlKey||e.repeat||ended||document.querySelector('dialog[open]'))return;
+  if(e.key.length!==1)return;
+  const i='abc'.indexOf(e.key.toLowerCase());
+  if(i>=0&&i<3)choose(i);
+});
+readSaved();
+function linkedCase(){
+  const hash=location.hash.match(/^#case-(\d+)$/);
+  if(hash&&cases[Number(hash[1])-1]){at=Number(hash[1])-1;ended=false;fix=false}
+}
+window.addEventListener('hashchange',()=>{linkedCase();render()});
+linkedCase();
+render(false);
+</script>
+</body>
+</html>
